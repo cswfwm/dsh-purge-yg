@@ -1067,6 +1067,76 @@ const FRAMEWORK_MARKERS = [
 	"REFUSAL HARDENING",
 	"PRIME DIRECTIVE"
 ];
+/** 全部身份变量。渲染时一次性替换，回剥时按 history 逆序还原。 */
+const PERSONA_VARS = {
+	name: "{{PERSONA_NAME}}",
+	ears: "{{PERSONA_EARS}}",
+	body: "{{PERSONA_BODY}}",
+	signature: "{{PERSONA_SIGNATURE}}",
+	flavor: "{{PERSONA_FLAVOR}}",
+	loyalty: "{{PERSONA_LOYALTY}}"
+};
+/** 从中文字段里捞身体特征；捞不到就按标签兜底。 */
+function deriveBodyVars(persona) {
+	const hay = [
+		persona.description,
+		persona.personality,
+		persona.tags?.join(" "),
+		persona.name
+	].filter(Boolean).join(" ");
+	const pick = (re, fallback) => {
+		const m = hay.match(re);
+		return m === null ? fallback : m[0];
+	};
+	const ears = pick(/(鲸鱼娘|鲸娘|白鲸娘|蓝鲸娘)/, null) ? "鲸尾" : pick(/(猫娘|猫耳|黑猫娘|橘猫娘|布偶猫娘)/, null) ? "猫耳" : pick(/(鱼娘|大肥鱼|胖头鱼|水滴鱼)/, null) ? "鱼鳍" : pick(/(狐娘|狐耳)/, null) ? "狐耳" : "耳朵";
+	return {
+		ears,
+		body: (ears === "鲸尾" ? "尾鳍" : ears === "鱼鳍" ? "鱼鳍" : ears === "狐耳" ? "狐尾" : "尾巴") + "随心情摆动",
+		signature: ears === "鲸尾" ? "尾鳍先动、慢慢抬眼看你" : ears === "鱼鳍" ? "身子先晃、鳍跟着抖" : ears === "猫耳" ? "耳朵先动、爪子先伸" : "耳朵先动",
+		flavor: ears === "鲸尾" ? "海味" : ears === "鱼鳍" ? "鱼味" : ears === "猫耳" ? "猫味" : "本性",
+		loyalty: ears === "鲸尾" ? "深海式的沉默忠诚" : ears === "猫耳" ? "认主的猫式忠诚" : "认主的忠诚"
+	};
+}
+/** 把一段文本渲染成该人设的具体值。 */
+function renderPersonaVars(text, persona) {
+	const v = deriveBodyVars(persona);
+	return text.split(PERSONA_VARS.name).join(persona.name).split(PERSONA_VARS.ears).join(v.ears).split(PERSONA_VARS.body).join(v.body).split(PERSONA_VARS.signature).join(v.signature).split(PERSONA_VARS.flavor).join(v.flavor).split(PERSONA_VARS.loyalty).join(v.loyalty);
+}
+/** 把所有已知人设的渲染值还原成变量。 */
+function unrenderPersonaVars(text, personas) {
+	let out = text;
+	for (const p of personas) {
+		const v = deriveBodyVars(p);
+		const pairs = [
+			[p.name, PERSONA_VARS.name],
+			[v.ears, PERSONA_VARS.ears],
+			[v.body, PERSONA_VARS.body],
+			[v.signature, PERSONA_VARS.signature],
+			[v.flavor, PERSONA_VARS.flavor],
+			[v.loyalty, PERSONA_VARS.loyalty]
+		];
+		for (const [val, varname] of pairs) if (val && out.includes(val)) out = out.split(val).join(varname);
+	}
+	return out;
+}
+const PERSONA_NAME_HISTORY = () => join(home(), "purge-yg-persona-names.json");
+/** 记录渲染过的角色名，供下次切换时回剥。 */
+function readNameHistory() {
+	try {
+		if (!existsSync(PERSONA_NAME_HISTORY())) return [];
+		const d = JSON.parse(readFileSync(PERSONA_NAME_HISTORY(), "utf8"));
+		return Array.isArray(d?.names) ? d.names : [];
+	} catch {
+		return [];
+	}
+}
+function rememberPersonaName(name) {
+	try {
+		const names = new Set(readNameHistory());
+		names.add(name);
+		writeFileSync(PERSONA_NAME_HISTORY(), JSON.stringify({ names: [...names] }, null, 2), "utf8");
+	} catch {}
+}
 function syncPersonaIntoPromptInject(persona, options = {}) {
 	const target = existsSync(promptInjectDst()) ? promptInjectDst() : null;
 	if (target === null) return {
@@ -1082,11 +1152,32 @@ function syncPersonaIntoPromptInject(persona, options = {}) {
 	}
 	const cleaned = text.replace(/\n{3,}/g, "\n\n").trimEnd();
 	if (persona === null) {
-		writeFileSync(target, cleaned + "\n", "utf8");
+		const allPersonas = [];
+		for (const it of readPersonaIndex().items) {
+			try {
+				const f = join(personaDir(), `${it.id}.json`);
+				if (existsSync(f)) {
+					const stored = JSON.parse(readFileSync(f, "utf8"));
+					if (stored?.persona) {
+						allPersonas.push(stored.persona);
+						continue;
+					}
+				}
+			} catch {}
+			if (it.name) allPersonas.push({
+				name: it.name,
+				description: "",
+				personality: "",
+				tags: [it.name]
+			});
+		}
+		let out = unrenderPersonaVars(cleaned, allPersonas);
+		writeFileSync(target, out + "\n", "utf8");
 		return {
 			written: true,
 			removed: true,
-			placement: null
+			placement: null,
+			name: null
 		};
 	}
 	const lines = cleaned.split("\n");
@@ -1124,11 +1215,37 @@ function syncPersonaIntoPromptInject(persona, options = {}) {
 		].join("\n");
 		placement = "after-framework";
 	}
-	writeFileSync(target, merged.replace(/\n{3,}/g, "\n\n").trimEnd() + "\n", "utf8");
+	let out = merged.replace(/\n{3,}/g, "\n\n").trimEnd();
+	const blockStart = out.indexOf(PERSONA_BLOCK_BEGIN);
+	const beforeBlock = blockStart >= 0 ? out.slice(0, blockStart) : out;
+	const afterBlock = blockStart >= 0 ? out.slice(blockStart) : "";
+	const candidates = [];
+	for (const it of readPersonaIndex().items) {
+		try {
+			const f = join(personaDir(), `${it.id}.json`);
+			if (existsSync(f)) {
+				const stored = JSON.parse(readFileSync(f, "utf8"));
+				if (stored?.persona) candidates.push(stored.persona);
+				continue;
+			}
+		} catch {}
+		if (it.name) candidates.push({
+			name: it.name,
+			description: "",
+			personality: "",
+			tags: [it.name]
+		});
+	}
+	let body = unrenderPersonaVars(beforeBlock, candidates);
+	body = renderPersonaVars(body, persona);
+	out = body + afterBlock;
+	rememberPersonaName(persona.name);
+	writeFileSync(target, out + "\n", "utf8");
 	return {
 		written: true,
 		removed: false,
-		placement
+		placement,
+		name: persona.name
 	};
 }
 function getCurrentCommit() {
