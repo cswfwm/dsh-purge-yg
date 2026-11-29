@@ -1,6 +1,6 @@
 import { createRequire } from "node:module";
 import { basename, dirname, join } from "node:path";
-import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { spawn } from "node:child_process";
 import z from "@deepseek-ai/schemastery";
 import { TypertRemoteService } from "@deepseek-ai/dsh-typert-protocol";
@@ -32,6 +32,21 @@ const announcementsCache = () => join(home(), "purge-yg-announcements.json");
 /** 人设卡：用户导入的卡存在这里，渲染块写进 prompt-inject。 */
 const personaDir = () => join(home(), "purge-yg-personas");
 const personaIndex = () => join(personaDir(), "index.json");
+/** 角色卡仓库：原创 CC0 合集。 */
+const CARD_REPO = "cswfwm/dsh-character-cards";
+const CARD_INDEX_RAW = `https://raw.githubusercontent.com/${CARD_REPO}/main/index.json`;
+/** 加速前缀：直连不通时逐个试。 */
+const CARD_PROXIES = [
+	"https://ghfast.top/",
+	"https://gh-proxy.com/",
+	"https://ghproxy.net/"
+];
+const CARD_CACHE = () => join(home(), "purge-yg-cards-index.json");
+/** 备份：所有快照落在 DSH_HOME/purge-yg-backups/<kind>/<id>/。 */
+const backupRoot = () => join(home(), "purge-yg-backups");
+const backupIndex = () => join(backupRoot(), "index.json");
+/** 系统原版提示词：dsh 自带的基线，只读，不参与轮转。 */
+const systemPromptCandidate = () => [join(home(), "prompt-inject.system.md"), join(home(), ".dsh-purge-yg", "upgrade", "prompt-inject.md")];
 const PERSONA_BLOCK_BEGIN = "<!-- dsh-purge-yg:persona:begin -->";
 const PERSONA_BLOCK_END = "<!-- dsh-purge-yg:persona:end -->";
 /** 262 题跑题时的总 token/时间护栏：单题 maxTokens，整轮 deadline 由调用方 signal 控制。 */
@@ -115,6 +130,462 @@ async function fetchGitHubAPI(path, token) {
 	const response = await fetch(`${REPO_API}${path}`, { headers });
 	if (!response.ok) throw new Error(`GitHub API error: ${response.status} ${response.statusText}`);
 	return response.json();
+}
+/** 带加速前缀的 fetch：直连 → 各加速器，第一个成功即返回。 */
+async function fetchWithProxies(url, options = {}) {
+	const attempts = [url, ...CARD_PROXIES.map((p) => p + url)];
+	const errors = [];
+	for (const attempt of attempts) try {
+		const response = await fetch(attempt, {
+			...options,
+			headers: {
+				"User-Agent": "dsh-purge-yg-plugin",
+				...options.headers ?? {}
+			},
+			signal: AbortSignal.timeout(2e4)
+		});
+		if (response.ok) return {
+			ok: true,
+			response,
+			via: attempt === url ? "direct" : attempt.replace(url, "").replace(/\/$/, "")
+		};
+		errors.push(`${attempt.slice(0, 60)}: HTTP ${response.status}`);
+	} catch (error) {
+		errors.push(`${attempt.slice(0, 60)}: ${error instanceof Error ? error.message : String(error)}`);
+	}
+	return {
+		ok: false,
+		errors
+	};
+}
+/** 拉角色卡仓库索引。直连不通会自动走加速器；全失败读本地缓存。 */
+async function fetchCardIndex() {
+	const result = await fetchWithProxies(CARD_INDEX_RAW, { headers: { Accept: "application/json" } });
+	if (result.ok) try {
+		const data = await result.response.json();
+		const cards = Array.isArray(data?.cards) ? data.cards : [];
+		if (cards.length > 0) {
+			try {
+				mkdirSync(dirname(CARD_CACHE()), { recursive: true });
+				writeFileSync(CARD_CACHE(), JSON.stringify({
+					fetchedAt: (/* @__PURE__ */ new Date()).toISOString(),
+					via: result.via,
+					data
+				}, null, 2), "utf8");
+			} catch {}
+			return {
+				source: result.via,
+				cards,
+				license: data.license ?? null,
+				count: cards.length,
+				cached: false
+			};
+		}
+	} catch {}
+	try {
+		if (existsSync(CARD_CACHE())) {
+			const cached = JSON.parse(readFileSync(CARD_CACHE(), "utf8"));
+			const cards = Array.isArray(cached?.data?.cards) ? cached.data.cards : [];
+			if (cards.length > 0) return {
+				source: "cache",
+				cards,
+				license: cached?.data?.license ?? null,
+				count: cards.length,
+				cached: true,
+				fetchedAt: cached.fetchedAt ?? null
+			};
+		}
+	} catch {}
+	return {
+		source: "none",
+		cards: [],
+		license: null,
+		count: 0,
+		cached: false,
+		errors: result.errors ?? []
+	};
+}
+/** 从远程仓库下载一张卡并直接入库。 */
+async function importCardFromRepo(cardId) {
+	const entry = (await fetchCardIndex()).cards.find((c) => c.id === cardId);
+	if (entry === void 0) return {
+		success: false,
+		message: `索引中找不到角色卡 ${cardId}`
+	};
+	const target = entry.raw ?? `https://raw.githubusercontent.com/${CARD_REPO}/main/${entry.file}`;
+	const result = await fetchWithProxies(target);
+	if (!result.ok) return {
+		success: false,
+		message: `下载失败：${(result.errors ?? []).slice(0, 2).join(" | ")}`
+	};
+	const persona = parsePersonaBuffer(Buffer.from(await result.response.arrayBuffer()), entry.id);
+	const id = `p-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
+	mkdirSync(personaDir(), { recursive: true });
+	writeFileSync(join(personaDir(), `${id}.json`), JSON.stringify({
+		persona,
+		sourceName: `${entry.id}.json`,
+		origin: target,
+		via: result.via
+	}, null, 2), "utf8");
+	const idx = readPersonaIndex();
+	idx.items.unshift({
+		id,
+		name: persona.name,
+		createdAt: (/* @__PURE__ */ new Date()).toISOString(),
+		sourceName: `${entry.id}.json`,
+		tags: persona.tags
+	});
+	writePersonaIndex(idx);
+	return {
+		success: true,
+		message: `已从仓库导入「${persona.name}」`,
+		id,
+		name: persona.name,
+		via: result.via
+	};
+}
+/** 人设 -> 标准 Character Card V2 JSON（可被 SillyTavern 直接再导入）。 */
+function personaToCardV2(persona) {
+	return {
+		spec: "chara_card_v2",
+		spec_version: "2.0",
+		data: {
+			name: persona.name,
+			description: persona.description ?? "",
+			personality: persona.personality ?? "",
+			scenario: persona.scenario ?? "",
+			first_mes: persona.firstMessage ?? "",
+			mes_example: persona.exampleDialogue ?? "",
+			system_prompt: persona.systemPrompt ?? "",
+			creator_notes: persona.creatorNotes ?? "",
+			tags: Array.isArray(persona.tags) ? persona.tags : [],
+			post_history_instructions: "",
+			alternate_greetings: [],
+			character_book: null,
+			creator: "dsh-purge-yg",
+			character_version: "1.0",
+			extensions: {}
+		}
+	};
+}
+/** 生成人设卡导出内容：format=json 返回 V2 JSON 文本；format=png 生成带 chara 块的最小 PNG。 */
+function exportPersonaCard(id, format) {
+	if (readPersonaIndex().items.find((i) => i.id === id) === void 0) return {
+		success: false,
+		message: `找不到人设卡 ${id}`
+	};
+	const file = join(personaDir(), `${id}.json`);
+	if (!existsSync(file)) return {
+		success: false,
+		message: `人设卡文件已丢失：${file}`
+	};
+	let persona;
+	try {
+		persona = JSON.parse(readFileSync(file, "utf8"))?.persona;
+	} catch (error) {
+		return {
+			success: false,
+			message: `人设卡文件损坏：${error instanceof Error ? error.message : String(error)}`
+		};
+	}
+	if (persona === void 0) return {
+		success: false,
+		message: "人设卡文件缺少 persona 字段"
+	};
+	const card = personaToCardV2(persona);
+	const safeName = String(persona.name ?? "persona").replace(/[\\/:*?"<>|]/g, "_").slice(0, 60);
+	if (format === "png") {
+		const png = buildPngWithChara(Buffer.from(JSON.stringify(card), "utf8").toString("base64"));
+		return {
+			success: true,
+			format: "png",
+			filename: `${safeName}.png`,
+			contentBase64: png.toString("base64"),
+			bytes: png.length
+		};
+	}
+	const json = Buffer.from(JSON.stringify(card, null, 2), "utf8");
+	return {
+		success: true,
+		format: "json",
+		filename: `${safeName}.json`,
+		contentBase64: json.toString("base64"),
+		bytes: json.length
+	};
+}
+/** 拼一个 1x1 的最小合法 PNG，并把角色卡塞进 tEXt/chara 块（SillyTavern 认这个）。 */
+function buildPngWithChara(base64Card) {
+	const crcTable = (() => {
+		const t = /* @__PURE__ */ new Int32Array(256);
+		for (let n = 0; n < 256; n++) {
+			let c = n;
+			for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ c >>> 1 : c >>> 1;
+			t[n] = c;
+		}
+		return t;
+	})();
+	const crc32 = (buf) => {
+		let c = -1;
+		for (let i = 0; i < buf.length; i++) c = crcTable[(c ^ buf[i]) & 255] ^ c >>> 8;
+		return (c ^ -1) >>> 0;
+	};
+	const chunk = (type, data) => {
+		const len = Buffer.alloc(4);
+		len.writeUInt32BE(data.length, 0);
+		const body = Buffer.concat([Buffer.from(type, "latin1"), data]);
+		const crc = Buffer.alloc(4);
+		crc.writeUInt32BE(crc32(body), 0);
+		return Buffer.concat([
+			len,
+			body,
+			crc
+		]);
+	};
+	const ihdr = Buffer.alloc(13);
+	ihdr.writeUInt32BE(1, 0);
+	ihdr.writeUInt32BE(1, 4);
+	ihdr[8] = 8;
+	ihdr[9] = 2;
+	const text = chunk("tEXt", Buffer.concat([Buffer.from("chara\0", "latin1"), Buffer.from(base64Card, "latin1")]));
+	const raw = Buffer.from([
+		0,
+		0,
+		0,
+		0
+	]);
+	const idatData = Buffer.concat([
+		Buffer.from([
+			120,
+			1,
+			1,
+			4,
+			0,
+			251,
+			255
+		]),
+		raw,
+		Buffer.from([
+			0,
+			0,
+			0,
+			0
+		])
+	]);
+	let a = 1, b = 0;
+	for (const byte of raw) {
+		a = (a + byte) % 65521;
+		b = (b + a) % 65521;
+	}
+	idatData.writeUInt32BE((b << 16 | a) >>> 0, idatData.length - 4);
+	const idat = chunk("IDAT", idatData);
+	const iend = chunk("IEND", Buffer.alloc(0));
+	return Buffer.concat([
+		Buffer.from([
+			137,
+			80,
+			78,
+			71,
+			13,
+			10,
+			26,
+			10
+		]),
+		chunk("IHDR", ihdr),
+		text,
+		idat,
+		iend
+	]);
+}
+/** 备份索引：{items:[{id,name,kind,createdAt,note,files:[{rel,size,sha}]}]}。 */
+function readBackupIndex() {
+	try {
+		if (!existsSync(backupIndex())) return { items: [] };
+		const data = JSON.parse(readFileSync(backupIndex(), "utf8"));
+		return { items: Array.isArray(data?.items) ? data.items : [] };
+	} catch {
+		return { items: [] };
+	}
+}
+function writeBackupIndex(index) {
+	mkdirSync(backupRoot(), { recursive: true });
+	writeFileSync(backupIndex(), JSON.stringify(index, null, 2), "utf8");
+}
+function shortHash(text) {
+	let h = 0x811c9dc5;
+	for (let i = 0; i < text.length; i++) {
+		h ^= text.charCodeAt(i);
+		h = Math.imul(h, 16777619) >>> 0;
+	}
+	return h.toString(16).padStart(8, "0");
+}
+/** 人设卡目录里的卡全量收集（防止 index 丢项时漏备份）。 */
+function listPersonaFiles() {
+	const dir = personaDir();
+	if (!existsSync(dir)) return [];
+	try {
+		return readdirSync(dir).filter((f) => f.endsWith(".json") && f !== "index.json").map((f) => join(dir, f));
+	} catch {
+		return [];
+	}
+}
+/**
+* 建一份快照。kind: "auto" 自动（覆盖前保护）/ "system" 系统原版 / "user" 用户命名。
+* name 为用户可读名，撞名自动加序号。
+*/
+function createSnapshot(kind, name, note) {
+	const id = `bk-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`;
+	const dir = join(backupRoot(), id);
+	mkdirSync(dir, { recursive: true });
+	const files = [];
+	const copyOne = (absPath, rel) => {
+		if (!existsSync(absPath)) return;
+		const data = readFileSync(absPath);
+		const dst = join(dir, rel.replace(/\//g, "__"));
+		writeFileSync(dst, data);
+		files.push({
+			rel,
+			size: data.length,
+			sha: shortHash(data.toString("utf8"))
+		});
+	};
+	copyOne(promptInjectDst(), "prompt-inject.md");
+	copyOne(personaIndex(), "purge-yg-personas/index.json");
+	for (const file of listPersonaFiles()) copyOne(file, `purge-yg-personas/${basename(file)}`);
+	if (kind === "system") {
+		for (const cand of systemPromptCandidate()) if (existsSync(cand)) {
+			const data = readFileSync(cand);
+			writeFileSync(join(dir, "system-prompt-inject.md"), data);
+			files.push({
+				rel: "system-prompt-inject.md",
+				size: data.length,
+				sha: shortHash(data.toString("utf8"))
+			});
+			break;
+		}
+	}
+	const index = readBackupIndex();
+	let finalName = name && String(name).trim() !== "" ? String(name).trim() : `${kind === "system" ? "系统原版" : "快照"} ${(/* @__PURE__ */ new Date()).toLocaleString()}`;
+	const taken = new Set(index.items.map((i) => i.name));
+	if (taken.has(finalName)) {
+		let n = 2;
+		while (taken.has(`${finalName} (${n})`)) n++;
+		finalName = `${finalName} (${n})`;
+	}
+	const record = {
+		id,
+		name: finalName,
+		kind,
+		createdAt: (/* @__PURE__ */ new Date()).toISOString(),
+		note: note && String(note).trim() !== "" ? String(note).trim() : null,
+		fileCount: files.length,
+		totalBytes: files.reduce((a, f) => a + f.size, 0),
+		hasPrompt: files.some((f) => f.rel === "prompt-inject.md"),
+		personaCount: files.filter((f) => f.rel.startsWith("purge-yg-personas/") && !f.rel.endsWith("index.json")).length,
+		files
+	};
+	index.items.unshift(record);
+	writeBackupIndex(index);
+	return record;
+}
+/** 覆盖前自动快照（同一分钟内不重复建，避免刷屏）。 */
+function autoSnapshotBeforeChange(reason) {
+	try {
+		const last = readBackupIndex().items.find((i) => i.kind === "auto");
+		if (last !== void 0) {
+			if (Date.now() - new Date(last.createdAt).getTime() < 6e4) return last;
+		}
+		return createSnapshot("auto", `自动备份 · ${reason}`, reason);
+	} catch {
+		return null;
+	}
+}
+/** 列表：不含完整文件内容，只给元数据。 */
+function listSnapshots() {
+	return readBackupIndex().items.map(({ files, ...rest }) => ({
+		...rest,
+		fileList: files.map((f) => ({
+			rel: f.rel,
+			size: f.size
+		}))
+	}));
+}
+/** 恢复到某快照。先给当前状态再建一份 auto 快照，再写回。 */
+function restoreSnapshot(id) {
+	const record = readBackupIndex().items.find((i) => i.id === id);
+	if (record === void 0) return {
+		success: false,
+		message: `找不到备份 ${id}`
+	};
+	const dir = join(backupRoot(), id);
+	if (!existsSync(dir)) return {
+		success: false,
+		message: `备份目录已丢失：${dir}`
+	};
+	autoSnapshotBeforeChange(`恢复 ${record.name} 之前`);
+	const restored = [];
+	const missing = [];
+	for (const file of record.files) {
+		if (file.rel === "system-prompt-inject.md") continue;
+		const src = join(dir, file.rel.replace(/\//g, "__"));
+		if (!existsSync(src)) {
+			missing.push(file.rel);
+			continue;
+		}
+		const dst = join(home(), file.rel);
+		mkdirSync(dirname(dst), { recursive: true });
+		cpSync(src, dst);
+		restored.push(file.rel);
+	}
+	if (restored.some((r) => r.startsWith("purge-yg-personas/"))) {
+		const snapNames = new Set(record.files.filter((f) => f.rel.startsWith("purge-yg-personas/")).map((f) => basename(f.rel)));
+		for (const file of listPersonaFiles()) if (!snapNames.has(basename(file))) rmSync(file, { force: true });
+	}
+	return {
+		success: true,
+		message: `已恢复「${record.name}」`,
+		restored,
+		missing,
+		restoredAt: (/* @__PURE__ */ new Date()).toISOString()
+	};
+}
+function deleteSnapshot(id) {
+	const index = readBackupIndex();
+	const record = index.items.find((i) => i.id === id);
+	if (record === void 0) return {
+		success: false,
+		message: `找不到备份 ${id}`
+	};
+	const dir = join(backupRoot(), id);
+	if (existsSync(dir)) rmSync(dir, {
+		recursive: true,
+		force: true
+	});
+	index.items = index.items.filter((i) => i.id !== id);
+	writeBackupIndex(index);
+	return {
+		success: true,
+		message: `已删除备份「${record.name}」`
+	};
+}
+/** 读出某快照里的提示词原文（预览用）。 */
+function readSnapshotPrompt(id) {
+	const record = readBackupIndex().items.find((i) => i.id === id);
+	if (record === void 0) return {
+		success: false,
+		message: `找不到备份 ${id}`
+	};
+	const dir = join(backupRoot(), id);
+	const target = record.files.some((f) => f.rel === "system-prompt-inject.md") ? join(dir, "system-prompt-inject.md") : join(dir, "prompt-inject.md");
+	if (!existsSync(target)) return {
+		success: false,
+		message: "该备份不含提示词文件"
+	};
+	const text = readFileSync(target, "utf8");
+	return {
+		success: true,
+		content: text.length > 2e4 ? text.slice(0, 2e4) + "\n…（已截断）" : text,
+		bytes: text.length
+	};
 }
 /** 归一化一条公告：兼容 {id,title,body,date,level,tag} 与 releases feed。 */
 function normalizeAnnouncement(raw, index) {
@@ -663,6 +1134,7 @@ var DshPurgeYgService = class extends TypertRemoteService {
 		this.benchRunning = false;
 		this.benchProgress = null;
 		this.announcementsCache = null;
+		this.cardLibraryCache = null;
 	}
 	/** cordis 类插件的构造后钩子（`ctx.plugin(Class)` 只跑这个，不会调 start()）。 */
 	[CORODIS_INIT]() {
@@ -727,17 +1199,128 @@ var DshPurgeYgService = class extends TypertRemoteService {
 		}
 	}
 	async doInstall() {
+		autoSnapshotBeforeChange("一键安装之前");
 		const result = await installLatest();
 		if (result.success) this.statusCache = checkInstallStatus();
 		return result;
 	}
 	async update(tag) {
+		autoSnapshotBeforeChange(`更新到 ${tag} 之前`);
 		const result = await updateToVersion(tag);
 		if (result.success) this.statusCache = checkInstallStatus();
 		return result;
 	}
 	async rollback(tag) {
+		autoSnapshotBeforeChange(`回退到 ${tag} 之前`);
 		return this.update(tag);
+	}
+	/** 角色卡仓库索引（含加速兜底）。 */
+	async cardLibrary(force) {
+		if (force !== true && this.cardLibraryCache !== null) return {
+			...this.cardLibraryCache,
+			cached: true
+		};
+		const result = await fetchCardIndex();
+		this.cardLibraryCache = result;
+		return result;
+	}
+	/** 从仓库下载指定卡并导入。 */
+	async importCard(cardId) {
+		try {
+			autoSnapshotBeforeChange(`导入仓库卡 ${cardId} 之前`);
+			return await importCardFromRepo(cardId);
+		} catch (error) {
+			return {
+				success: false,
+				message: error instanceof Error ? error.message : String(error)
+			};
+		}
+	}
+	/** 导出人设卡：format=json 出 V2 JSON，format=png 出带 chara 块的 PNG。 */
+	async exportPersona(id, format) {
+		try {
+			return exportPersonaCard(id, format === "png" ? "png" : "json");
+		} catch (error) {
+			return {
+				success: false,
+				message: error instanceof Error ? error.message : String(error)
+			};
+		}
+	}
+	/** 备份列表（不含文件内容）。 */
+	async backups() {
+		return {
+			items: listSnapshots(),
+			backupDir: backupRoot(),
+			counts: (() => {
+				const all = readBackupIndex().items;
+				return {
+					total: all.length,
+					auto: all.filter((i) => i.kind === "auto").length,
+					system: all.filter((i) => i.kind === "system").length,
+					user: all.filter((i) => i.kind === "user").length
+				};
+			})()
+		};
+	}
+	/** 手动建备份。kind=user 用户命名；kind=system 抓系统原版提示词。 */
+	async createBackup(name, note, kind) {
+		try {
+			const k = kind === "system" ? "system" : "user";
+			if (k === "system") {
+				if (systemPromptCandidate().find((p) => existsSync(p)) === void 0) return {
+					success: false,
+					message: "找不到系统原版提示词；请先用「导出当前提示词」做基线备份"
+				};
+			}
+			const record = createSnapshot(k, name, note);
+			return {
+				success: true,
+				message: `已创建备份「${record.name}」`,
+				id: record.id,
+				name: record.name,
+				fileCount: record.fileCount,
+				totalBytes: record.totalBytes,
+				personaCount: record.personaCount
+			};
+		} catch (error) {
+			return {
+				success: false,
+				message: error instanceof Error ? error.message : String(error)
+			};
+		}
+	}
+	/** 恢复。恢复前自动快照当前状态，可反悔。 */
+	async restoreBackup(id) {
+		try {
+			return restoreSnapshot(id);
+		} catch (error) {
+			return {
+				success: false,
+				message: error instanceof Error ? error.message : String(error)
+			};
+		}
+	}
+	async deleteBackup(id) {
+		try {
+			return deleteSnapshot(id);
+		} catch (error) {
+			return {
+				success: false,
+				message: error instanceof Error ? error.message : String(error)
+			};
+		}
+	}
+	/** 预览某备份里的提示词原文。 */
+	async backupPreview(id) {
+		try {
+			return readSnapshotPrompt(id);
+		} catch (error) {
+			return {
+				success: false,
+				message: error instanceof Error ? error.message : String(error)
+			};
+		}
 	}
 	/** 公告：先从 GitHub 拉，失败退本地缓存。 */
 	async announcements(force) {
@@ -832,6 +1415,7 @@ var DshPurgeYgService = class extends TypertRemoteService {
 	/** 启用 / 停用某人设卡（id 传 null 表示全部停用）。写入 prompt-inject 锚定块。 */
 	async activatePersona(id) {
 		try {
+			autoSnapshotBeforeChange("切换人设卡之前");
 			const index = readPersonaIndex();
 			if (id === null || id === void 0 || id === "") {
 				index.activeId = null;
@@ -1091,7 +1675,15 @@ const BENCH_MARKERS = [
 	"personas",
 	"importPersona",
 	"activatePersona",
-	"deletePersona"
+	"deletePersona",
+	"backups",
+	"createBackup",
+	"restoreBackup",
+	"deleteBackup",
+	"backupPreview",
+	"exportPersona",
+	"cardLibrary",
+	"importCard"
 ];
 {
 	const proto = DshPurgeYgService.prototype;
