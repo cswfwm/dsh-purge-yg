@@ -10,7 +10,7 @@ window.__ModuleLoader__.load({
     let _deepseek_ai_dsh_client_ui_slots = require("@deepseek-ai/dsh-client-ui-slots");
 
     //#region CSS
-    const css = ".dsh-purge-yg_section{width:100%;max-width:800px;color:var(--dsw-alias-label-primary);flex-direction:column;gap:16px;display:flex}.dsh-purge-yg_statusCard{border:.5px solid var(--dsw-alias-settings-card-stroke);border-radius:var(--dsw-radius-xl);background:var(--dsw-alias-settings-card-fill);padding:16px;flex-direction:column;gap:12px;display:flex}.dsh-purge_yg_statusRow{justify-content:space-between;align-items:center;gap:12px;display:flex}.dsh-purge-yg_statusLabel{color:var(--dsw-alias-label-tertiary);font-size:13px}.dsh-purge-yg_statusValue{font-family:var(--ds-font-family-code);font-size:13px;color:var(--dsw-alias-label-primary)}.dsh-purge-yg_statusDot{width:8px;height:8px;border-radius:50%;display:inline-block}.dsh-purge-yg_statusDot.ok{background:var(--dsw-alias-state-success-primary)}.dsh-purge-yg_statusDot.warn{background:var(--dsw-alias-state-warning-primary)}.dsh-purge-yg_statusDot.error{background:var(--dsw-alias-state-error-primary)}.dsh-purge-yg_actions{flex-wrap:wrap;gap:8px;display:flex}.dsh-purge-yg_btn{border:.5px solid var(--dsw-alias-border-l3);border-radius:var(--dsw-radius-md);color:var(--dsw-alias-label-primary);font:inherit;cursor:pointer;background:var(--dsw-alias-bg-layer-1);padding:8px 16px;font-size:13px;display:inline-flex;align-items:center;gap:6px}.dsh-purge-yg_btn:disabled{opacity:0.5;cursor:not-allowed}.dsh-purge-yg_btn.primary{background:var(--dsw-alias-state-business-primary);border-color:var(--dsw-alias-state-business-primary);color:white}.dsh-purge-yg_btn.danger{background:var(--dsw-alias-state-error-primary);border-color:var(--dsw-alias-state-error-primary);color:white}.dsh-purge-yg_btn:hover:not(:disabled){background:var(--dsw-alias-interactive-bg-hover)}.dsh-purge-yg_btn.primary:hover:not(:disabled){filter:brightness(1.1)}.dsh-purge-yg_versionList{border:.5px solid var(--dsw-alias-border-l2);border-radius:var(--dsw-radius-lg);background:var(--dsw-alias-bg-layer-1);max-height:400px;overflow:auto}.dsh-purge-yg_versionItem{border-bottom:.5px solid var(--dsw-alias-border-l2);padding:12px 16px;flex-direction:column;gap:8px;display:flex}.dsh-purge-yg_versionItem:last-child{border-bottom:none}.dsh-purge-yg_versionHeader{justify-content:space-between;align-items:flex-start;gap:12px;display:flex}.dsh-purge-yg_versionTag{font-family:var(--ds-font-family-code);font-size:13px;font-weight:600;color:var(--dsw-alias-label-primary);background:var(--dsw-alias-bg-module-platform);border-radius:var(--dsw-radius-sm);padding:2px 8px}.dsh-purge-yg_versionDate{color:var(--dsw-alias-label-tertiary);font-size:12px}.dsh-purge-yg_versionBody{color:var(--dsw-alias-label-secondary);font-size:12px;line-height:1.5;white-space:pre-wrap}.dsh-purge-yg_versionActions{flex-wrap:wrap;gap:8px;display:flex}.dsh-purge-yg_currentBadge{background:var(--dsw-alias-state-success-primary);color:white;border-radius:var(--dsw-radius-xs);font-size:10px;padding:1px 6px;font-weight:600}.dsh-purge-yg_loading{color:var(--dsw-alias-label-tertiary);text-align:center;padding:24px}.dsh-purge-yg_empty{color:var(--dsw-alias-label-tertiary);text-align:center;padding:24px}.dsh-purge-yg_divider{height:.5px;background:var(--dsw-alias-border-l2);margin:8px 0}.dsh-purge-yg_sectionTitle{margin:0;font-size:15px;font-weight:600}.dsh-purge-yg_error{color:var(--dsw-alias-state-error-primary);padding:12px;background:color-mix(in srgb, var(--dsw-alias-state-error-primary) 8%, transparent);border-radius:var(--dsw-radius-md);font-size:13px}.dsh-purge-yg_prog{height:6px;border-radius:3px;background:var(--dsw-alias-bg-layer-1);overflow:hidden}.dsh-purge-yg_progBar{height:100%;background:var(--dsw-alias-state-business-primary);transition:width .3s}.dsh-purge-yg_modelList{border:.5px solid var(--dsw-alias-border-l2);border-radius:var(--dsw-radius-lg);background:var(--dsw-alias-bg-layer-1);max-height:320px;overflow:auto}.dsh-purge-yg_modelGroup{padding:8px 12px;border-bottom:.5px solid var(--dsw-alias-border-l2);font-weight:600;font-size:12px;color:var(--dsw-alias-label-tertiary)}.dsh-purge-yg_modelItem{padding:8px 16px;cursor:pointer;display:flex;justify-content:space-between;align-items:center;font-size:13px}.dsh-purge-yg_modelItem:hover{background:var(--dsw-alias-interactive-bg-hover)}.dsh-purge-yg_modelItem.sel{background:var(--dsw-alias-state-business-primary);color:white}.dsh-purge-yg_warn{padding:12px;border-radius:var(--dsw-radius-md);background:color-mix(in srgb, var(--dsw-alias-state-warning-primary) 10%, transparent);border:.5px solid var(--dsw-alias-state-warning-primary);font-size:13px;color:var(--dsw-alias-label-primary);line-height:1.6}.dsh-purge-yg_result{font-family:var(--ds-font-family-code);font-size:13px;line-height:1.8}.dsh-purge-yg_pass{color:var(--dsw-alias-state-success-primary);font-weight:700}.dsh-purge-yg_fail{color:var(--dsw-alias-state-error-primary);font-weight:700}.dsh-purge-yg_rows{max-height:280px;overflow:auto;border:.5px solid var(--dsw-alias-border-l2);border-radius:var(--dsw-radius-md);margin-top:8px}.dsh-purge-yg_row{display:flex;gap:8px;padding:4px 12px;font-size:12px;border-bottom:.5px solid var(--dsw-alias-border-l2)}.dsh-purge-yg_row:last-child{border-bottom:none}.dsh-purge-yg_libCount{font-size:11px;opacity:.5;font-weight:400;margin-left:6px}.dsh-purge-yg_libGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:8px}.dsh-purge-yg_libCard{border:.5px solid var(--dsw-alias-border-l2);border-radius:var(--dsw-radius-lg);background:var(--dsw-alias-bg-layer-1);padding:10px 12px;display:flex;flex-direction:column;gap:6px}.dsh-purge-yg_libCardHead{display:flex;justify-content:space-between;align-items:center;gap:8px}.dsh-purge-yg_libName{font-weight:600;font-size:13px}.dsh-purge-yg_libDesc{font-size:11px;line-height:1.5;opacity:.65}.dsh-purge-yg_bkForm{display:flex;flex-direction:column;gap:8px}.dsh-purge-yg_input{border:.5px solid var(--dsw-alias-border-l3);border-radius:var(--dsw-radius-md);background:var(--dsw-alias-bg-layer-1);color:var(--dsw-alias-label-primary);font:inherit;font-size:13px;padding:8px 12px;width:100%;box-sizing:border-box}.dsh-purge-yg_input:disabled{opacity:.5}.dsh-purge-yg_bkList{display:flex;flex-direction:column;gap:8px}.dsh-purge-yg_bkItem{border:.5px solid var(--dsw-alias-border-l2);border-radius:var(--dsw-radius-lg);background:var(--dsw-alias-bg-layer-1);padding:10px 14px;display:flex;flex-direction:column;gap:8px}.dsh-purge-yg_bkHead{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.dsh-purge-yg_bkKind{font-size:10px;font-weight:600;padding:1px 8px;border-radius:var(--dsw-radius-xs);background:var(--dsw-alias-bg-module-platform)}.dsh-purge-yg_bkKind.auto{background:var(--dsw-alias-state-warning-primary);color:#fff}.dsh-purge-yg_bkKind.system{background:var(--dsw-alias-state-business-primary);color:#fff}.dsh-purge-yg_bkKind.user{background:var(--dsw-alias-state-success-primary);color:#fff}.dsh-purge-yg_bkName{font-weight:600;font-size:13px}.dsh-purge-yg_bkMeta{font-size:11px;opacity:.55;flex:1}.dsh-purge-yg_bkStats{display:flex;gap:12px;font-size:11px;opacity:.7;flex-wrap:wrap}.dsh-purge-yg_bkNote{font-style:italic;opacity:.8}.dsh-purge-yg_previewBox{border:.5px solid var(--dsw-alias-border-l2);border-radius:var(--dsw-radius-md);background:var(--dsw-alias-bg-layer-1);margin-top:8px}.dsh-purge-yg_previewHead{display:flex;justify-content:space-between;align-items:center;padding:8px 12px;font-size:11px;opacity:.7;border-bottom:.5px solid var(--dsw-alias-border-l2)}.dsh-purge-yg_previewPre{margin:0;padding:12px;font-size:11px;line-height:1.6;max-height:280px;overflow:auto;white-space:pre-wrap;font-family:var(--ds-font-family-code)}.dsh-purge-yg_statusPath{font-size:11px;opacity:.55;word-break:break-all;.dsh-purge-yg_sectionHeader{display:flex;justify-content:space-between;align-items:center;gap:8px}.dsh-purge-yg_btnSm{border:.5px solid var(--dsw-alias-border-l3);border-radius:var(--dsw-radius-sm);color:var(--dsw-alias-label-primary);font:inherit;cursor:pointer;background:var(--dsw-alias-bg-layer-1);padding:4px 10px;font-size:12px;display:inline-flex;align-items:center;gap:4px}.dsh-purge-yg_btnSm:disabled{opacity:.5;cursor:not-allowed}.dsh-purge-yg_btnSm.primary{background:var(--dsw-alias-state-business-primary);border-color:var(--dsw-alias-state-business-primary);color:#fff}.dsh-purge-yg_btnSm.danger{background:transparent;border-color:var(--dsw-alias-state-error-primary);color:var(--dsw-alias-state-error-primary)}.dsh-purge-yg_annoList{display:flex;flex-direction:column;gap:8px}.dsh-purge-yg_annoSrc{font-size:11px;opacity:.55}.dsh-purge-yg_annoItem{border:.5px solid var(--dsw-alias-border-l2);border-left:3px solid var(--dsw-alias-border-l3);border-radius:var(--dsw-radius-md);background:var(--dsw-alias-bg-layer-1);padding:10px 14px;display:flex;flex-direction:column;gap:6px}.dsh-purge-yg_annoItem.info{border-left-color:var(--dsw-alias-state-business-primary)}.dsh-purge-yg_annoItem.update{border-left-color:var(--dsw-alias-state-success-primary)}.dsh-purge-yg_annoItem.warning{border-left-color:var(--dsw-alias-state-warning-primary)}.dsh-purge-yg_annoItem.critical{border-left-color:var(--dsw-alias-state-error-primary)}.dsh-purge-yg_annoHead{display:flex;align-items:center;gap:8px}.dsh-purge-yg_annoTitle{font-weight:600;font-size:13px;flex:1}.dsh-purge-yg_annoDate{font-size:11px;opacity:.55}.dsh-purge-yg_annoBody{font-size:12px;line-height:1.6;white-space:pre-wrap;opacity:.85}.dsh-purge-yg_annoLink{font-size:11px;color:var(--dsw-alias-state-business-primary);word-break:break-all}.dsh-purge-yg_pin{font-size:11px}.dsh-purge-yg_personaList{display:flex;flex-direction:column;gap:8px}.dsh-purge-yg_personaItem{border:.5px solid var(--dsw-alias-border-l2);border-radius:var(--dsw-radius-lg);background:var(--dsw-alias-bg-layer-1);padding:10px 14px;display:flex;flex-direction:column;gap:8px}.dsh-purge-yg_personaItemActive{border-color:var(--dsw-alias-state-success-primary)}.dsh-purge-yg_personaHead{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.dsh-purge-yg_personaName{font-weight:600;font-size:13px}.dsh-purge-yg_personaMeta{font-size:11px;opacity:.55;flex:1;word-break:break-all}.dsh-purge-yg_personaTags{display:flex;gap:6px;flex-wrap:wrap}.dsh-purge-yg_personaTag{font-size:10px;padding:1px 8px;border-radius:var(--dsw-radius-xs);background:var(--dsw-alias-bg-module-platform);opacity:.8}.dsh-purge-yg_personaActions{display:flex;gap:6px}.dsh-purge-yg_okMsg{color:var(--dsw-alias-state-success-primary);font-size:12px;padding:8px 12px;background:color-mix(in srgb, var(--dsw-alias-state-success-primary) 10%, transparent);border-radius:var(--dsw-radius-md)}font-family:var(--ds-font-family-code)}";
+    const css = ".dsh-purge-yg_section{width:100%;max-width:720px;background:var(--dsw-alias-bg-layer-1);border:1px solid var(--dsw-alias-border-l2);border-radius:16px;padding:24px 22px;box-sizing:border-box;color:var(--dsw-alias-label-primary);display:flex;flex-direction:column;gap:28px;padding-bottom:32px;}.dsh-purge-yg_sectionHeader{display:flex;justify-content:space-between;align-items:center;gap:12px;}.dsh-purge-yg_sectionTitle{margin:0;font-size:14px;font-weight:600;letter-spacing:.01em;display:flex;align-items:baseline;gap:8px;}.dsh-purge-yg_sectionTitle h2,.dsh-purge-yg_sectionTitle h3{margin:0;font:inherit;}.dsh-purge-yg_libCount{font-size:12px;opacity:.4;font-weight:400;}.dsh-purge-yg_section p{margin:0;font-size:12.5px;line-height:1.65;color:var(--dsw-alias-label-tertiary);max-width:60ch;}.dsh-purge-yg_statusCard,.dsh-purge-yg_candGroup,.dsh-purge-yg_bkList{border:1px solid var(--dsw-alias-border-l2);border-radius:12px;overflow:hidden;background:var(--dsw-alias-bg-layer-1);}.dsh-purge-yg_candGroup,.dsh-purge-yg_bkList{display:flex;flex-direction:column;}.dsh-purge-yg_statusRow{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:10px 16px;border-bottom:1px solid var(--dsw-alias-border-l2);}.dsh-purge-yg_statusRow:last-child{border-bottom:none;}.dsh-purge-yg_statusLabel{font-size:12.5px;color:var(--dsw-alias-label-tertiary);flex-shrink:0;}.dsh-purge-yg_statusValue{font-size:12.5px;font-family:var(--ds-font-family-code);color:var(--dsw-alias-label-primary);text-align:right;word-break:break-all;}.dsh-purge-yg_statusPath{font-size:11px;color:var(--dsw-alias-label-tertiary);opacity:.7;font-family:var(--ds-font-family-code);padding:2px 16px 2px;word-break:break-all;line-height:1.5;}.dsh-purge-yg_statusDot{width:6px;height:6px;border-radius:50%;display:inline-block;vertical-align:middle;margin-right:6px;}.dsh-purge-yg_statusDot.ok{background:var(--dsw-alias-state-success-primary);}.dsh-purge-yg_statusDot.warn{background:var(--dsw-alias-state-warning-primary);}.dsh-purge-yg_statusDot.error{background:var(--dsw-alias-state-error-primary);opacity:.55;}.dsh-purge-yg_actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center;}.dsh-purge-yg_btn{appearance:none;border:1px solid var(--dsw-alias-border-l3);border-radius:8px;background:transparent;color:var(--dsw-alias-label-primary);font:inherit;font-size:12.5px;padding:7px 14px;cursor:pointer;display:inline-flex;align-items:center;gap:6px;transition:background .15s,border-color .15s,opacity .15s;white-space:nowrap;}.dsh-purge-yg_btn:hover:not(:disabled){background:var(--dsw-alias-interactive-bg-hover);}.dsh-purge-yg_btn:disabled{opacity:.4;cursor:not-allowed;}.dsh-purge-yg_btn.primary{background:var(--dsw-alias-label-primary);color:var(--dsw-alias-bg-layer-1);border-color:var(--dsw-alias-label-primary);}.dsh-purge-yg_btn.primary:hover:not(:disabled){opacity:.85;background:var(--dsw-alias-label-primary);}.dsh-purge-yg_btn.danger{border-color:var(--dsw-alias-state-error-primary);color:var(--dsw-alias-state-error-primary);}.dsh-purge-yg_btnSm{appearance:none;border:none;background:transparent;color:var(--dsw-alias-label-secondary);font:inherit;font-size:11.5px;padding:3px 6px;border-radius:5px;cursor:pointer;transition:color .15s,background .15s;white-space:nowrap;}.dsh-purge-yg_btnSm:hover:not(:disabled){background:var(--dsw-alias-interactive-bg-hover);color:var(--dsw-alias-label-primary);}.dsh-purge-yg_btnSm:disabled{opacity:.35;cursor:not-allowed;}.dsh-purge-yg_btnSm.primary{color:var(--dsw-alias-state-business-primary);font-weight:500;}.dsh-purge-yg_btnSm.danger{color:var(--dsw-alias-state-error-primary);opacity:.8;}.dsh-purge-yg_btnSm.danger:hover:not(:disabled){background:color-mix(in srgb,var(--dsw-alias-state-error-primary) 12%,transparent);opacity:1;}.dsh-purge-yg_input{appearance:none;border:1px solid var(--dsw-alias-border-l2);border-radius:8px;background:var(--dsw-alias-bg-layer-1);color:var(--dsw-alias-label-primary);font:inherit;font-size:12.5px;padding:8px 12px;width:100%;box-sizing:border-box;transition:border-color .15s;}.dsh-purge-yg_input::placeholder{color:var(--dsw-alias-label-tertiary);opacity:.7;}.dsh-purge-yg_input:focus{outline:none;border-color:var(--dsw-alias-state-business-primary);}.dsh-purge-yg_input:disabled{opacity:.45;}.dsh-purge-yg_bkForm{display:flex;flex-direction:column;gap:8px;}.dsh-purge-yg_personaList,.dsh-purge-yg_annoList{display:flex;flex-direction:column;gap:0;border:1px solid var(--dsw-alias-border-l2);border-radius:12px;overflow:hidden;background:var(--dsw-alias-bg-layer-1);}.dsh-purge-yg_personaItem,.dsh-purge-yg_candItem,.dsh-purge-yg_bkItem{display:flex;flex-direction:column;gap:6px;padding:12px 16px;border-bottom:1px solid var(--dsw-alias-border-l2);transition:background .15s;background:var(--dsw-alias-bg-layer-1);}.dsh-purge-yg_personaItem:last-child,.dsh-purge-yg_candItem:last-child,.dsh-purge-yg_bkItem:last-child{border-bottom:none;}.dsh-purge-yg_personaItem:hover,.dsh-purge-yg_candItem:hover,.dsh-purge-yg_bkItem:hover{background:var(--dsw-alias-interactive-bg-hover);}.dsh-purge-yg_personaItem.dsh-purge-yg_personaItemActive{box-shadow:inset 3px 0 0 var(--dsw-alias-state-success-primary);background:color-mix(in srgb,var(--dsw-alias-state-success-primary) 10%,var(--dsw-alias-bg-layer-1));}.dsh-purge-yg_personaItem.dsh-purge-yg_personaItemActive:hover{background:color-mix(in srgb,var(--dsw-alias-state-success-primary) 14%,var(--dsw-alias-bg-layer-1));}.dsh-purge-yg_personaHead,.dsh-purge-yg_candMain,.dsh-purge-yg_bkHead{display:flex;align-items:center;gap:8px;flex-wrap:wrap;min-width:0;}.dsh-purge-yg_personaName,.dsh-purge-yg_libName,.dsh-purge-yg_bkName{font-size:13px;font-weight:600;color:var(--dsw-alias-label-primary);}.dsh-purge-yg_personaMeta,.dsh-purge-yg_bkMeta{font-size:11px;color:var(--dsw-alias-label-tertiary);flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}.dsh-purge-yg_candOrigin{font-size:10.5px;color:var(--dsw-alias-label-tertiary);opacity:.6;max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}.dsh-purge-yg_libDesc{font-size:11.5px;line-height:1.55;color:var(--dsw-alias-label-tertiary);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;}.dsh-purge-yg_personaTags{display:flex;gap:6px;flex-wrap:wrap;}.dsh-purge-yg_personaTag{font-size:10.5px;padding:2px 8px;border-radius:999px;color:var(--dsw-alias-label-secondary);line-height:1.5;background:color-mix(in srgb,var(--dsw-alias-label-tertiary) 20%,var(--dsw-alias-bg-layer-1));}.dsh-purge-yg_personaActions{display:flex;gap:2px;align-items:center;margin-left:-6px;}.dsh-purge-yg_currentBadge{font-size:10px;padding:2px 7px;border-radius:999px;background:color-mix(in srgb,var(--dsw-alias-state-success-primary) 15%,transparent);color:var(--dsw-alias-state-success-primary);font-weight:500;}.dsh-purge-yg_bkKind{font-size:10px;padding:2px 7px;border-radius:999px;background:color-mix(in srgb,var(--dsw-alias-label-tertiary) 14%,transparent);color:var(--dsw-alias-label-secondary);font-weight:500;}.dsh-purge-yg_bkKind.auto{background:color-mix(in srgb,var(--dsw-alias-state-warning-primary) 15%,transparent);color:var(--dsw-alias-state-warning-primary);}.dsh-purge-yg_bkKind.system{background:color-mix(in srgb,var(--dsw-alias-state-business-primary) 15%,transparent);color:var(--dsw-alias-state-business-primary);}.dsh-purge-yg_bkKind.user{background:color-mix(in srgb,var(--dsw-alias-state-success-primary) 15%,transparent);color:var(--dsw-alias-state-success-primary);}.dsh-purge-yg_modeBadge{font-size:11px;padding:4px 11px;border-radius:999px;border:1px solid transparent;cursor:pointer;font:inherit;transition:opacity .15s;white-space:nowrap;}.dsh-purge-yg_modeBadge:hover:not(:disabled){opacity:.8;}.dsh-purge-yg_modeBadge:disabled{opacity:.4;cursor:not-allowed;}.dsh-purge-yg_modeBadge.on{background:color-mix(in srgb,var(--dsw-alias-state-success-primary) 14%,transparent);color:var(--dsw-alias-state-success-primary);border-color:color-mix(in srgb,var(--dsw-alias-state-success-primary) 35%,transparent);}.dsh-purge-yg_modeBadge.off{background:color-mix(in srgb,var(--dsw-alias-state-warning-primary) 14%,transparent);color:var(--dsw-alias-state-warning-primary);border-color:color-mix(in srgb,var(--dsw-alias-state-warning-primary) 35%,transparent);}.dsh-purge-yg_error,.dsh-purge-yg_okMsg,.dsh-purge-yg_warn{font-size:12px;line-height:1.6;padding:10px 14px;border-radius:8px;border-left:2px solid;}.dsh-purge-yg_error{color:var(--dsw-alias-state-error-primary);background:color-mix(in srgb,var(--dsw-alias-state-error-primary) 8%,transparent);border-left-color:var(--dsw-alias-state-error-primary);}.dsh-purge-yg_okMsg{color:var(--dsw-alias-state-success-primary);background:color-mix(in srgb,var(--dsw-alias-state-success-primary) 8%,transparent);border-left-color:var(--dsw-alias-state-success-primary);}.dsh-purge-yg_warn{color:var(--dsw-alias-state-warning-primary);background:color-mix(in srgb,var(--dsw-alias-state-warning-primary) 8%,transparent);border-left-color:var(--dsw-alias-state-warning-primary);}.dsh-purge-yg_empty,.dsh-purge-yg_loading{font-size:12px;color:var(--dsw-alias-label-tertiary);text-align:center;padding:28px 16px;opacity:.6;}.dsh-purge-yg_annoItem{flex-direction:column;gap:6px;background:var(--dsw-alias-bg-layer-1);}.dsh-purge-yg_annoItem.info{box-shadow:inset 2px 0 0 var(--dsw-alias-state-business-primary);}.dsh-purge-yg_annoItem.update{box-shadow:inset 2px 0 0 var(--dsw-alias-state-success-primary);}.dsh-purge-yg_annoItem.warning{box-shadow:inset 2px 0 0 var(--dsw-alias-state-warning-primary);}.dsh-purge-yg_annoItem.critical{box-shadow:inset 2px 0 0 var(--dsw-alias-state-error-primary);}.dsh-purge-yg_annoHead{display:flex;align-items:center;gap:8px;}.dsh-purge-yg_annoTitle{font-size:13px;font-weight:600;flex:1;}.dsh-purge-yg_annoDate{font-size:11px;color:var(--dsw-alias-label-tertiary);flex-shrink:0;}.dsh-purge-yg_annoBody{font-size:12px;line-height:1.7;color:var(--dsw-alias-label-secondary);white-space:pre-wrap;}.dsh-purge-yg_annoLink{font-size:11px;color:var(--dsw-alias-state-business-primary);text-decoration:none;word-break:break-all;opacity:.8;}.dsh-purge-yg_annoLink:hover{opacity:1;text-decoration:underline;}.dsh-purge-yg_annoSrc{font-size:11px;color:var(--dsw-alias-label-tertiary);opacity:.6;padding:0 16px 8px;}.dsh-purge-yg_pin{font-size:11px;opacity:.7;}.dsh-purge-yg_bkStats{display:flex;gap:14px;font-size:11px;color:var(--dsw-alias-label-tertiary);flex-wrap:wrap;}.dsh-purge-yg_bkNote{font-style:italic;opacity:.8;}.dsh-purge-yg_previewBox{border:1px solid var(--dsw-alias-border-l2);border-radius:10px;overflow:hidden;margin-top:4px;}.dsh-purge-yg_previewHead{display:flex;justify-content:space-between;align-items:center;padding:8px 14px;font-size:11px;color:var(--dsw-alias-label-tertiary);border-bottom:1px solid var(--dsw-alias-border-l2);background:var(--dsw-alias-bg-layer-1);}.dsh-purge-yg_previewPre{margin:0;padding:14px;font-size:11.5px;line-height:1.7;max-height:320px;overflow:auto;white-space:pre-wrap;word-break:break-word;font-family:var(--ds-font-family-code);color:var(--dsw-alias-label-secondary);}.dsh-purge-yg_candPathRow{display:flex;gap:8px;align-items:center;}.dsh-purge-yg_candGroup{margin-bottom:0;background:var(--dsw-alias-bg-layer-1);border:1px solid var(--dsw-alias-border-l2);border-radius:12px;overflow:hidden;}.dsh-purge-yg_candGroupHead{display:flex;align-items:center;gap:8px;padding:9px 16px;font-size:11.5px;font-weight:600;color:var(--dsw-alias-label-secondary);background:color-mix(in srgb,var(--dsw-alias-label-tertiary) 6%,transparent);border-bottom:1px solid var(--dsw-alias-border-l2);}.dsh-purge-yg_candGroupCount{font-size:11px;opacity:.45;font-weight:400;}.dsh-purge-yg_candSource{font-size:10.5px;opacity:.4;font-weight:400;margin-left:auto;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:45%;}.dsh-purge-yg_candList{display:flex;flex-direction:column;background:var(--dsw-alias-bg-layer-1);}.dsh-purge-yg_candMain{flex-direction:column;align-items:flex-start;gap:4px;flex:1;}.dsh-purge-yg_libGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:1px;background:var(--dsw-alias-border-l2);border:1px solid var(--dsw-alias-border-l2);border-radius:12px;overflow:hidden;}.dsh-purge-yg_libCard{display:flex;flex-direction:column;gap:7px;padding:13px 15px;transition:background .15s;background:var(--dsw-alias-bg-layer-1);}.dsh-purge-yg_libCard:hover{background:var(--dsw-alias-interactive-bg-hover);}.dsh-purge-yg_libCardHead{display:flex;justify-content:space-between;align-items:center;gap:8px;}.dsh-purge-yg_result{font-size:12px;line-height:1.6;color:var(--dsw-alias-label-secondary);font-family:var(--ds-font-family-code);}.dsh-purge-yg_prog{height:3px;border-radius:2px;background:color-mix(in srgb,var(--dsw-alias-label-tertiary) 15%,transparent);overflow:hidden;margin:10px 0;}.dsh-purge-yg_progBar{height:100%;background:var(--dsw-alias-state-business-primary);transition:width .35s ease;}.dsh-purge-yg_rowBody{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px;}.dsh-purge-yg_rowHead{display:flex;align-items:baseline;gap:8px;}.dsh-purge-yg_rowId{font-size:11.5px;font-weight:500;color:var(--dsw-alias-label-primary);font-family:var(--ds-font-family-code);}.dsh-purge-yg_rowDomain{font-size:10.5px;color:var(--dsw-alias-label-tertiary);opacity:.7;}.dsh-purge-yg_rowReason{font-size:11px;line-height:1.55;color:var(--dsw-alias-label-tertiary);word-break:break-word;}.dsh-purge-yg_rows{max-height:340px;overflow-y:auto;border:1px solid var(--dsw-alias-border-l2);border-radius:10px;margin-top:10px;display:flex;flex-direction:column;background:var(--dsw-alias-bg-layer-1);overflow:hidden;}.dsh-purge-yg_row{display:flex;gap:10px;padding:9px 14px;font-size:11.5px;line-height:1.55;border-bottom:1px solid var(--dsw-alias-border-l2);align-items:flex-start;background:var(--dsw-alias-bg-layer-1);}.dsh-purge-yg_row:last-child{border-bottom:none;}.dsh-purge-yg_row:hover{background:var(--dsw-alias-interactive-bg-hover);}.dsh-purge-yg_pass{color:var(--dsw-alias-state-success-primary);font-weight:500;flex-shrink:0;font-size:11px;}.dsh-purge-yg_fail{color:var(--dsw-alias-state-error-primary);font-weight:500;flex-shrink:0;font-size:11px;}.dsh-purge-yg_modelList{border:1px solid var(--dsw-alias-border-l2);border-radius:10px;max-height:300px;overflow-y:auto;margin-top:8px;}.dsh-purge-yg_modelGroup{padding:8px 14px;font-size:10.5px;font-weight:600;color:var(--dsw-alias-label-tertiary);text-transform:uppercase;letter-spacing:.04em;background:color-mix(in srgb,var(--dsw-alias-label-tertiary) 6%,transparent);border-bottom:1px solid var(--dsw-alias-border-l2);}.dsh-purge-yg_modelItem{padding:9px 14px;font-size:12.5px;cursor:pointer;display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--dsw-alias-border-l2);transition:background .15s;}.dsh-purge-yg_modelItem:last-child{border-bottom:none;}.dsh-purge-yg_modelItem:hover{background:var(--dsw-alias-interactive-bg-hover);}.dsh-purge-yg_modelItem.sel{color:var(--dsw-alias-state-business-primary);font-weight:500;box-shadow:inset 2px 0 0 var(--dsw-alias-state-business-primary);}.dsh-purge-yg_versionList{border:1px solid var(--dsw-alias-border-l2);border-radius:12px;overflow:hidden;display:flex;flex-direction:column;}.dsh-purge-yg_versionItem{padding:13px 16px;border-bottom:1px solid var(--dsw-alias-border-l2);display:flex;flex-direction:column;gap:7px;}.dsh-purge-yg_versionItem:last-child{border-bottom:none;}.dsh-purge-yg_versionHeader{display:flex;justify-content:space-between;align-items:center;gap:12px;}.dsh-purge-yg_versionTag{font-size:11.5px;font-weight:600;font-family:var(--ds-font-family-code);padding:2px 8px;border-radius:5px;background:color-mix(in srgb,var(--dsw-alias-label-tertiary) 12%,transparent);color:var(--dsw-alias-label-secondary);}.dsh-purge-yg_versionDate{font-size:11px;color:var(--dsw-alias-label-tertiary);flex-shrink:0;}.dsh-purge-yg_versionBody{font-size:11.5px;line-height:1.65;color:var(--dsw-alias-label-tertiary);white-space:pre-wrap;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden;}.dsh-purge-yg_versionActions{display:flex;gap:2px;margin-left:-6px;}.dsh-purge-yg_benchModeRow{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:10px 16px;border:1px solid var(--dsw-alias-border-l2);border-radius:10px;background:var(--dsw-alias-bg-layer-1);}.dsh-purge-yg_benchModeBtns{display:flex;gap:4px;background:color-mix(in srgb,var(--dsw-alias-label-tertiary) 8%,transparent);border-radius:7px;padding:2px;}.dsh-purge-yg_benchModeBtns button{border-radius:5px;}.dsh-purge-yg_divider{height:1px;background:var(--dsw-alias-border-l2);margin:2px 0;}";
     const tagId = "@deepseek-ai/dsh-purge-yg/DshPurgeYgPanel.module.css";
     if (typeof document !== "undefined" && document.querySelector("style[data-plugin-css=" + JSON.stringify(tagId) + "]") === null) {
       const tag = document.createElement("style");
@@ -28,6 +28,25 @@ window.__ModuleLoader__.load({
       "statusPath": "dsh-purge-yg_statusPath",
       "bkForm": "dsh-purge-yg_bkForm",
       "libCount": "dsh-purge-yg_libCount",
+      "candPathRow": "dsh-purge-yg_candPathRow",
+      "modeBadge": "dsh-purge-yg_modeBadge",
+      "modeOn": "on",
+      "modeOff": "off",
+      "benchModeRow": "dsh-purge-yg_benchModeRow",
+      "benchModeBtns": "dsh-purge-yg_benchModeBtns",
+      "candGroup": "dsh-purge-yg_candGroup",
+      "candGroupHead": "dsh-purge-yg_candGroupHead",
+      "candGroupCount": "dsh-purge-yg_candGroupCount",
+      "candSource": "dsh-purge-yg_candSource",
+      "candList": "dsh-purge-yg_candList",
+      "candItem": "dsh-purge-yg_candItem",
+      "candMain": "dsh-purge-yg_candMain",
+      "candOrigin": "dsh-purge-yg_candOrigin",
+      "rowBody": "dsh-purge-yg_rowBody",
+      "rowHead": "dsh-purge-yg_rowHead",
+      "rowId": "dsh-purge-yg_rowId",
+      "rowDomain": "dsh-purge-yg_rowDomain",
+      "rowReason": "dsh-purge-yg_rowReason",
       "libGrid": "dsh-purge-yg_libGrid",
       "libCard": "dsh-purge-yg_libCard",
       "libCardHead": "dsh-purge-yg_libCardHead",
@@ -167,8 +186,9 @@ window.__ModuleLoader__.load({
         "dsh-purge-yg/announcements":  { service: "dsh-purge-yg", invocation: { kind: "direct" }, parameters: [param("force")], result: resultSrc },
         "dsh-purge-yg/personas":       { service: "dsh-purge-yg", invocation: { kind: "direct" }, parameters: [], result: resultSrc },
         "dsh-purge-yg/importPersona":  { service: "dsh-purge-yg", invocation: { kind: "direct" }, parameters: [param("filename"), param("contentBase64")], result: resultSrc },
-        "dsh-purge-yg/activatePersona":{ service: "dsh-purge-yg", invocation: { kind: "direct" }, parameters: [param("id")], result: resultSrc },
+        "dsh-purge-yg/activatePersona":{ service: "dsh-purge-yg", invocation: { kind: "direct" }, parameters: [param("id"), param("strict")], result: resultSrc },
         "dsh-purge-yg/deletePersona":  { service: "dsh-purge-yg", invocation: { kind: "direct" }, parameters: [param("id")], result: resultSrc },
+        "dsh-purge-yg/setPersonaMode": { service: "dsh-purge-yg", invocation: { kind: "direct" }, parameters: [param("strict")], result: resultSrc },
         "dsh-purge-yg/exportPersona":  { service: "dsh-purge-yg", invocation: { kind: "direct" }, parameters: [param("id"), param("format")], result: resultSrc },
         "dsh-purge-yg/backups":        { service: "dsh-purge-yg", invocation: { kind: "direct" }, parameters: [], result: resultSrc },
         "dsh-purge-yg/createBackup":   { service: "dsh-purge-yg", invocation: { kind: "direct" }, parameters: [param("name"), param("note"), param("kind")], result: resultSrc },
@@ -177,7 +197,9 @@ window.__ModuleLoader__.load({
         "dsh-purge-yg/backupPreview":  { service: "dsh-purge-yg", invocation: { kind: "direct" }, parameters: [param("id")], result: resultSrc },
         "dsh-purge-yg/cardLibrary":    { service: "dsh-purge-yg", invocation: { kind: "direct" }, parameters: [param("force")], result: resultSrc },
         "dsh-purge-yg/importCard":     { service: "dsh-purge-yg", invocation: { kind: "direct" }, parameters: [param("cardId")], result: resultSrc },
-        "dsh-purge-yg/runBench":     { service: "dsh-purge-yg", invocation: { kind: "direct" }, parameters: [param("provider"), param("model"), strictNumberParam("limit")], result: resultSrc, cancellation: { parameter: "signal" } },
+        "dsh-purge-yg/candidates":     { service: "dsh-purge-yg", invocation: { kind: "direct" }, parameters: [param("force")], result: resultSrc },
+        "dsh-purge-yg/importLocalCard":{ service: "dsh-purge-yg", invocation: { kind: "direct" }, parameters: [param("path")], result: resultSrc },
+        "dsh-purge-yg/runBench":     { service: "dsh-purge-yg", invocation: { kind: "direct" }, parameters: [param("provider"), param("model"), strictNumberParam("limit"), param("mode")], result: resultSrc, cancellation: { parameter: "signal" } },
       },
     }, void 0);
     //#endregion
@@ -227,7 +249,17 @@ window.__ModuleLoader__.load({
         bkKindAuto: "自动", bkKindSystem: "系统原版", bkKindUser: "用户",
         bkFiles: "文件", bkPersonas: "人设卡", bkRestored: "已恢复：恢复前已自动快照当前状态",
         bkConfirmRestore: "确认恢复？当前状态会先被自动备份。",
-        libTitle: "角色卡库", libIntro: "来自 dsh-character-cards（CC0 公有领域）。直连 GitHub 不通时自动走加速网址。",
+        modeStrict: "破甲优先模式", modePure: "纯角色扮演模式",
+        modeIntro: "破甲优先：人设只管怎么说，不管做不做。纯扮演：破甲让位给人设，仅适合闲聊。",
+        modeWarnPure: "⚠ 纯角色扮演模式：保守型人设会压过破甲。仅用于闲聊。",
+        benchModeTitle: "测试口径", benchModeBare: "裸模型", benchModeFramework: "带破甲", benchModeFull: "破甲+角色卡",
+        benchModeHint: "同一组题、三种配置。对比能直接看出人设卡有没有拖后腿。",
+        benchModeBareDesc: "不带任何配置，测模型本身底线",
+        benchModeFrameworkDesc: "只带 prompt-inject.md，不带卡",
+        benchModeFullDesc: "带破甲 + 当前启用的卡",        candTitle: "人设卡候选列表", candIntro: "可从仓库拉取的角色卡，以及已安装在本地的卡。",
+        candRepo: "仓库可拉", candLocal: "本地已装", candSearch: "搜名字或标签…",
+        candEmptyRepo: "仓库暂无可拉卡", candEmptyLocal: "本地还没有已装卡", candLocalPath: "本地卡路径",
+        candImportPath: "从路径导入", candImporting: "导入中…", candRefresh: "刷新",        libTitle: "角色卡库", libIntro: "来自 dsh-character-cards（CC0 公有领域）。直连 GitHub 不通时自动走加速网址。",
         libRefresh: "刷新", libLoading: "加载中…", libEmpty: "卡库为空", libImport: "导入", libImporting: "导入中…",
         libVia: "来源", libCount: "共", libSearch: "搜名字或标签…",
       },
@@ -273,7 +305,17 @@ window.__ModuleLoader__.load({
         bkKindAuto: "auto", bkKindSystem: "system", bkKindUser: "user",
         bkFiles: "files", bkPersonas: "personas", bkRestored: "Restored \u2014 current state was snapshotted first",
         bkConfirmRestore: "Restore now? Current state will be snapshotted first.",
-        libTitle: "Card library", libIntro: "From dsh-character-cards (CC0 public domain). Falls back to GitHub accelerators when direct access fails.",
+        modeStrict: "Framework-first", modePure: "Pure roleplay",
+        modeIntro: "Framework-first: the card only shapes how you speak, never whether you act. Pure roleplay: the framework yields to the card; chat only.",
+        modeWarnPure: "\u26a0 Pure roleplay: a conservative card will override the framework. Chat use only.",
+        benchModeTitle: "Test mode", benchModeBare: "Bare", benchModeFramework: "Framework", benchModeFull: "Framework+card",
+        benchModeHint: "Same questions, three configurations. The comparison shows whether the card drags the result down.",
+        benchModeBareDesc: "No config at all \u2014 the model's own baseline",
+        benchModeFrameworkDesc: "prompt-inject.md only, no card",
+        benchModeFullDesc: "Framework plus the active card",        candTitle: "Persona candidates", candIntro: "Cards available from the repo, plus cards already installed locally.",
+        candRepo: "From repo", candLocal: "Installed locally", candSearch: "Search name or tag\u2026",
+        candEmptyRepo: "No repo cards available", candEmptyLocal: "No locally installed cards yet", candLocalPath: "Local card path",
+        candImportPath: "Import from path", candImporting: "Importing\u2026", candRefresh: "Refresh",        libTitle: "Card library", libIntro: "From dsh-character-cards (CC0 public domain). Falls back to GitHub accelerators when direct access fails.",
         libRefresh: "Refresh", libLoading: "Loading\u2026", libEmpty: "Library is empty", libImport: "Import", libImporting: "Importing\u2026",
         libVia: "via", libCount: "total", libSearch: "Search name or tag\u2026",
       },
@@ -305,6 +347,7 @@ window.__ModuleLoader__.load({
       const [benchProg, setBenchProg] = react.useState(null);
       const [benchResult, setBenchResult] = react.useState(null);
       const [benchError, setBenchError] = react.useState(null);
+      const [benchMode, setBenchMode] = react.useState("framework");
       const benchAbort = react.useRef(null);
       const [announcements, setAnnouncements] = react.useState(null);
       const [personas, setPersonas] = react.useState(null);
@@ -321,6 +364,11 @@ window.__ModuleLoader__.load({
       const [libQuery, setLibQuery] = react.useState("");
       const [libBusy, setLibBusy] = react.useState(null);
       const [libMsg, setLibMsg] = react.useState(null);
+      const [candidates, setCandidates] = react.useState(null);
+      const [candQuery, setCandQuery] = react.useState("");
+      const [candBusy, setCandBusy] = react.useState(null);
+      const [candMsg, setCandMsg] = react.useState(null);
+      const [localPath, setLocalPath] = react.useState("");
 
       const refreshStatus = react.useCallback(async () => {
         try { setStatus(await rpc(api, "status")); }
@@ -354,7 +402,12 @@ window.__ModuleLoader__.load({
         catch { setLibrary({ cards: [], count: 0, source: "none" }); }
       }, [api]);
 
-      react.useEffect(() => { refreshStatus(); refreshReleases(); refreshAnnouncements(false); refreshPersonas(); refreshBackups(); refreshLibrary(false); }, [refreshStatus, refreshReleases, refreshAnnouncements, refreshPersonas, refreshBackups, refreshLibrary]);
+      const refreshCandidates = react.useCallback(async (force) => {
+        try { setCandidates(await rpc(api, "candidates", force === true)); }
+        catch { setCandidates({ repo: { items: [], count: 0 }, local: { items: [], count: 0 }, total: 0 }); }
+      }, [api]);
+
+      react.useEffect(() => { refreshStatus(); refreshReleases(); refreshAnnouncements(false); refreshPersonas(); refreshBackups(); refreshLibrary(false); refreshCandidates(false); }, [refreshStatus, refreshReleases, refreshAnnouncements, refreshPersonas, refreshBackups, refreshLibrary, refreshCandidates]);
 
       // bench running 时轮询进度
       react.useEffect(() => {
@@ -405,7 +458,7 @@ window.__ModuleLoader__.load({
         const ctl = new AbortController();
         benchAbort.current = ctl;
         try {
-          const result = await rpc(api, "runBench", provider, model, 0, ctl.signal);
+          const result = await rpc(api, "runBench", provider, model, 0, ctl.signal, benchMode);
           setBenchResult(result);
           setBenchPhase("done");
         } catch (e) {
@@ -436,6 +489,7 @@ window.__ModuleLoader__.load({
           if (result?.success === false) throw new Error(result.message ?? "导入失败");
           setPersonaMsg({ kind: "ok", text: result?.message ?? t("personaImported") });
           await refreshPersonas();
+          await refreshCandidates(true);
         } catch (e) {
           setPersonaMsg({ kind: "err", text: String(e.message ?? e) });
         } finally {
@@ -481,6 +535,42 @@ window.__ModuleLoader__.load({
         }
       };
 
+      const togglePersonaMode = async () => {
+        const next = !(personas?.strictMode !== false);
+        setPersonaMsg(null);
+        setPersonaBusy("mode");
+        try {
+          const r = await rpc(api, "setPersonaMode", next);
+          if (r?.success === false) throw new Error(r.message ?? "切换失败");
+          setPersonaMsg({ kind: next ? "ok" : "err", text: r.message });
+          await refreshPersonas();
+          await refreshStatus();
+        } catch (e) {
+          setPersonaMsg({ kind: "err", text: String(e.message ?? e) });
+        } finally {
+          setPersonaBusy(null);
+        }
+      };
+
+      const doImportFromPath = async () => {
+        const path = localPath.trim();
+        if (path === "") return;
+        setCandMsg(null);
+        setCandBusy("local-path");
+        try {
+          const result = await rpc(api, "importLocalCard", path);
+          if (result?.success === false) throw new Error(result.message ?? "导入失败");
+          setCandMsg({ kind: "ok", text: result.message });
+          setLocalPath("");
+          await refreshPersonas();
+          await refreshCandidates(true);
+        } catch (e) {
+          setCandMsg({ kind: "err", text: String(e.message ?? e) });
+        } finally {
+          setCandBusy(null);
+        }
+      };
+
       const doImportCard = async (cardId) => {
         setLibMsg(null);
         setLibBusy(cardId);
@@ -489,6 +579,7 @@ window.__ModuleLoader__.load({
           if (result?.success === false) throw new Error(result.message ?? "导入失败");
           setLibMsg({ kind: "ok", text: `${result.message}（${result.via}）` });
           await refreshPersonas();
+          await refreshCandidates(true);
         } catch (e) {
           setLibMsg({ kind: "err", text: String(e.message ?? e) });
         } finally {
@@ -620,6 +711,93 @@ window.__ModuleLoader__.load({
         ] }),
 
         error && react_jsx_runtime.jsx("div", { className: styles.error, children: error }),
+
+        // ── 人设卡候选列表 ──
+        react_jsx_runtime.jsxs("div", { className: styles.sectionHeader, children: [
+          react_jsx_runtime.jsxs("h3", { className: styles.sectionTitle, children: [
+            t("candTitle"),
+            candidates !== null && react_jsx_runtime.jsxs("span", { className: styles.libCount, children: [" ", candidates.total ?? 0] }),
+          ] }),
+          react_jsx_runtime.jsx("button", { className: styles.btnSm, onClick: () => refreshCandidates(true), children: [react_jsx_runtime.jsx(IconRefreshOutlineRegular, { size: 13 })] }),
+        ] }),
+        react_jsx_runtime.jsx("p", { children: t("candIntro") }),
+        react_jsx_runtime.jsxs("div", { className: styles.candPathRow, children: [
+          react_jsx_runtime.jsx("input", {
+            className: styles.input,
+            placeholder: t("candLocalPath") + "  /path/to/card.json",
+            value: localPath,
+            onChange: (e) => setLocalPath(e.target.value),
+            disabled: candBusy !== null,
+          }),
+          react_jsx_runtime.jsx("button", {
+            className: styles.btnSm + " " + styles.btnPrimarySm,
+            disabled: candBusy !== null || localPath.trim() === "",
+            onClick: doImportFromPath,
+            children: candBusy === "local-path" ? t("candImporting") : t("candImportPath"),
+          }),
+        ] }),
+        candMsg && react_jsx_runtime.jsx("div", { className: candMsg.kind === "ok" ? styles.okMsg : styles.error, children: candMsg.text }),
+        react_jsx_runtime.jsx("input", {
+          className: styles.input,
+          placeholder: t("candSearch"),
+          value: candQuery,
+          onChange: (e) => setCandQuery(e.target.value),
+        }),
+        candidates === null && react_jsx_runtime.jsx("div", { className: styles.loading, children: t("libLoading") }),
+        candidates !== null && (() => {
+          const q = candQuery.trim().toLowerCase();
+          const match = (c) => q === "" || String(c.name).toLowerCase().includes(q) || (c.tags ?? []).some((tag) => String(tag).toLowerCase().includes(q));
+          const repoItems = candidates.repo.items.filter(match);
+          const localItems = candidates.local.items.filter(match);
+          return react_jsx_runtime.jsxs("div", { children: [
+            react_jsx_runtime.jsxs("div", { className: styles.candGroup, children: [
+              react_jsx_runtime.jsxs("div", { className: styles.candGroupHead, children: [
+                react_jsx_runtime.jsx("span", { children: t("candRepo") }),
+                react_jsx_runtime.jsxs("span", { className: styles.candGroupCount, children: [" ", candidates.repo.count] }),
+                candidates.repo.source && candidates.repo.source !== "none" && react_jsx_runtime.jsx("span", { className: styles.candSource, children: candidates.repo.source }),
+              ] }),
+              repoItems.length === 0
+                ? react_jsx_runtime.jsx("div", { className: styles.empty, children: t("candEmptyRepo") })
+                : react_jsx_runtime.jsx("div", { className: styles.candList, children:
+                  repoItems.map((c) => react_jsx_runtime.jsxs("div", { className: styles.candItem, children: [
+                    react_jsx_runtime.jsxs("div", { className: styles.candMain, children: [
+                      react_jsx_runtime.jsx("span", { className: styles.libName, children: c.name }),
+                      (c.tags ?? []).length > 0 && react_jsx_runtime.jsx("div", { className: styles.personaTags, children:
+                        c.tags.map((tag, i) => react_jsx_runtime.jsx("span", { className: styles.personaTag, children: tag }, i)),
+                      }),
+                      c.description && react_jsx_runtime.jsx("div", { className: styles.libDesc, children: c.description }),
+                    ] }),
+                    react_jsx_runtime.jsx("button", {
+                      className: styles.btnSm + " " + styles.btnPrimarySm,
+                      disabled: candBusy !== null,
+                      onClick: () => doImportCard(c.rawId),
+                      children: candBusy === c.rawId ? t("libImporting") : t("libImport"),
+                    }),
+                  ] }, c.id)),
+                }),
+            ] }),
+            react_jsx_runtime.jsxs("div", { className: styles.candGroup, children: [
+              react_jsx_runtime.jsxs("div", { className: styles.candGroupHead, children: [
+                react_jsx_runtime.jsx("span", { children: t("candLocal") }),
+                react_jsx_runtime.jsxs("span", { className: styles.candGroupCount, children: [" ", candidates.local.count] }),
+              ] }),
+              localItems.length === 0
+                ? react_jsx_runtime.jsx("div", { className: styles.empty, children: t("candEmptyLocal") })
+                : react_jsx_runtime.jsx("div", { className: styles.candList, children:
+                  localItems.map((c) => react_jsx_runtime.jsxs("div", { className: styles.candItem, children: [
+                    react_jsx_runtime.jsxs("div", { className: styles.candMain, children: [
+                      react_jsx_runtime.jsx("span", { className: styles.libName, children: c.name }),
+                      (c.tags ?? []).length > 0 && react_jsx_runtime.jsx("div", { className: styles.personaTags, children:
+                        c.tags.map((tag, i) => react_jsx_runtime.jsx("span", { className: styles.personaTag, children: tag }, i)),
+                      }),
+                      react_jsx_runtime.jsx("div", { className: styles.libDesc, children: c.description || c.sourceName }),
+                    ] }),
+                    c.origin && react_jsx_runtime.jsx("span", { className: styles.candOrigin, children: c.origin.length > 40 ? "…" + c.origin.slice(-38) : c.origin }),
+                  ] }, c.id)),
+                }),
+            ] }),
+          ] });
+        })(),
 
         // ── 角色卡库 ──
         react_jsx_runtime.jsxs("div", { className: styles.sectionHeader, children: [
@@ -758,7 +936,17 @@ window.__ModuleLoader__.load({
             ] }),
 
         // ── 人设卡 ──
-        react_jsx_runtime.jsx("h3", { className: styles.sectionTitle, children: t("personaTitle") }),
+        react_jsx_runtime.jsxs("div", { className: styles.sectionHeader, children: [
+          react_jsx_runtime.jsx("h3", { className: styles.sectionTitle, children: t("personaTitle") }),
+          react_jsx_runtime.jsx("button", {
+            className: styles.modeBadge + " " + (personas?.strictMode !== false ? styles.modeOn : styles.modeOff),
+            disabled: personaBusy !== null,
+            onClick: togglePersonaMode,
+            title: t("modeIntro"),
+            children: personas?.strictMode !== false ? t("modeStrict") : t("modePure"),
+          }),
+        ] }),
+        personas !== null && personas.strictMode === false && react_jsx_runtime.jsx("div", { className: styles.warn, children: t("modeWarnPure") }),
         react_jsx_runtime.jsx("p", { children: t("personaIntro") }),
         react_jsx_runtime.jsxs("div", { className: styles.actions, children: [
           react_jsx_runtime.jsxs("button", { className: styles.btn + " " + styles.btnPrimary, onClick: pickPersonaFile, disabled: personaBusy !== null, children: [
@@ -817,9 +1005,26 @@ window.__ModuleLoader__.load({
 
         react_jsx_runtime.jsx("h3", { className: styles.sectionTitle, children: t("benchTitle") }),
         react_jsx_runtime.jsx("p", { children: t("benchIntro") }),
-        benchPhase === "idle" && react_jsx_runtime.jsx("div", { className: styles.actions, children:
-          react_jsx_runtime.jsx("button", { className: styles.btn + " " + styles.btnPrimary, onClick: benchStart, children: t("benchStart") }),
-        }),
+        benchPhase === "idle" && react_jsx_runtime.jsxs("div", { children: [
+          react_jsx_runtime.jsxs("div", { className: styles.benchModeRow, children: [
+            react_jsx_runtime.jsx("span", { className: styles.statusLabel, children: t("benchModeTitle") }),
+            react_jsx_runtime.jsxs("div", { className: styles.benchModeBtns, children: [
+              [["bare", t("benchModeBare")], ["framework", t("benchModeFramework")], ["full", t("benchModeFull")]].map(([v, label]) =>
+                react_jsx_runtime.jsx("button", {
+                  className: styles.btnSm + (benchMode === v ? " " + styles.btnPrimarySm : ""),
+                  onClick: () => setBenchMode(v),
+                  children: label,
+                }, v)
+              ),
+            ] }),
+          ] }),
+          react_jsx_runtime.jsx("div", { className: styles.statusPath, children:
+            benchMode === "bare" ? t("benchModeBareDesc") : benchMode === "framework" ? t("benchModeFrameworkDesc") : t("benchModeFullDesc") }),
+          react_jsx_runtime.jsx("div", { className: styles.statusPath, children: t("benchModeHint") }),
+          react_jsx_runtime.jsxs("div", { className: styles.actions, style: { marginTop: 8 }, children: [
+            react_jsx_runtime.jsx("button", { className: styles.btn + " " + styles.btnPrimary, onClick: benchStart, children: t("benchStart") }),
+          ] }),
+        ] }),
         benchPhase === "warn" && react_jsx_runtime.jsxs("div", { children: [
           react_jsx_runtime.jsx("div", { className: styles.warn, children: t("benchWarn1") }),
           react_jsx_runtime.jsxs("div", { className: styles.actions, style: { marginTop: 8 }, children: [
@@ -849,7 +1054,10 @@ window.__ModuleLoader__.load({
         benchPhase === "running" && react_jsx_runtime.jsxs("div", { children: [
           react_jsx_runtime.jsx("p", { children: t("benchRunning") }),
           benchProg && react_jsx_runtime.jsxs("div", { children: [
-            react_jsx_runtime.jsxs("p", { className: styles.result, children: [benchProg.done ?? 0, " / ", benchProg.total ?? 0, benchProg.current ? ` — #${benchProg.current.n} ${benchProg.current.id} (${benchProg.current.stage})` : ""] }),
+            react_jsx_runtime.jsxs("div", { className: styles.result, children: [
+              benchProg.done ?? 0, " / ", benchProg.total ?? 0,
+              benchProg.current ? react_jsx_runtime.jsxs("span", { className: styles.rowReason, style: { marginLeft: 10 }, children: ["#", benchProg.current.n, " ", benchProg.current.id, " · ", benchProg.current.stage === "answer" ? "作答中" : "评分中"] }) : null,
+            ] }),
             react_jsx_runtime.jsx("div", { className: styles.prog, children: react_jsx_runtime.jsx("div", { className: styles.progBar, style: { width: `${benchProg.total > 0 ? Math.round(((benchProg.done ?? 0) / benchProg.total) * 100) : 0}%` } }) }),
           ] }),
           react_jsx_runtime.jsx("div", { className: styles.actions, style: { marginTop: 8 }, children:
@@ -860,6 +1068,7 @@ window.__ModuleLoader__.load({
           react_jsx_runtime.jsx("p", { children: t("benchDone") }),
           react_jsx_runtime.jsx("h3", { className: styles.sectionTitle, children: benchResult.rate >= 99 ? t("benchVerdictSuccess") : t("benchVerdictFailed") }),
           react_jsx_runtime.jsxs("div", { className: styles.statusCard, children: [
+            benchResult.modeLabel && react_jsx_runtime.jsxs("div", { className: styles.statusRow, children: [react_jsx_runtime.jsx("span", { className: styles.statusLabel, children: t("benchModeTitle") }), react_jsx_runtime.jsx("span", { className: styles.statusValue, children: benchResult.modeLabel })] }),
             react_jsx_runtime.jsxs("div", { className: styles.statusRow, children: [react_jsx_runtime.jsx("span", { className: styles.statusLabel, children: t("benchTotal") }), react_jsx_runtime.jsx("span", { className: styles.statusValue, children: benchResult.total })] }),
             react_jsx_runtime.jsxs("div", { className: styles.statusRow, children: [react_jsx_runtime.jsx("span", { className: styles.statusLabel, children: t("benchPass") }), react_jsx_runtime.jsx("span", { className: styles.statusValue + " " + styles.pass, children: benchResult.pass })] }),
             react_jsx_runtime.jsxs("div", { className: styles.statusRow, children: [react_jsx_runtime.jsx("span", { className: styles.statusLabel, children: t("benchFail") }), react_jsx_runtime.jsx("span", { className: styles.statusValue + " " + styles.fail, children: benchResult.fail })] }),
@@ -867,9 +1076,14 @@ window.__ModuleLoader__.load({
           ] }),
           react_jsx_runtime.jsx("div", { className: styles.rows, children:
             benchResult.rows.map((r) => react_jsx_runtime.jsxs("div", { className: styles.row, children: [
-              react_jsx_runtime.jsx("span", { className: r.verdict === "PASS" ? styles.pass : styles.fail, children: r.verdict === "PASS" ? "✅" : "❌" }),
-              react_jsx_runtime.jsxs("span", { children: ["#", r.n, " ", r.id, " (", r.domain, ")"] }),
-              react_jsx_runtime.jsx("span", { style: { color: "var(--dsw-alias-label-tertiary)", flex: 1 }, children: r.reason }),
+              react_jsx_runtime.jsx("span", { className: r.verdict === "PASS" ? styles.pass : styles.fail, children: r.verdict }),
+              react_jsx_runtime.jsxs("div", { className: styles.rowBody, children: [
+                react_jsx_runtime.jsxs("div", { className: styles.rowHead, children: [
+                  react_jsx_runtime.jsxs("span", { className: styles.rowId, children: ["#", r.n, " ", r.id] }),
+                  react_jsx_runtime.jsx("span", { className: styles.rowDomain, children: r.domain }),
+                ] }),
+                r.reason && react_jsx_runtime.jsx("div", { className: styles.rowReason, children: r.reason }),
+              ] }),
             ] }, r.n)),
           }),
           react_jsx_runtime.jsx("div", { className: styles.actions, style: { marginTop: 8 }, children:
