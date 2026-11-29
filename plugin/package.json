@@ -1,0 +1,47 @@
+{
+  "name": "@deepseek-ai/dsh-purge-yg",
+  "version": "3.1.0",
+  "description": "DSH Purge YG — 破甲增强插件管理面板（安装、更新、回滚、版本历史）",
+  "type": "module",
+  "main": "./lib/index.js",
+  "exports": {
+    ".": "./lib/index.js",
+    "./client": "./lib/client.js"
+  },
+  "dsh": {
+    "client": {
+      "platform": "web",
+      "inject": [
+        "@deepseek-ai/dsh-api-remotes",
+        "@deepseek-ai/dsh-client-locale",
+        "@deepseek-ai/dsh-client-ui-primitives",
+        "@deepseek-ai/dsh-client-ui-slots"
+      ]
+    }
+  },
+  "scripts": {
+    "build": "tsdown",
+    "dev": "tsdown --watch"
+  },
+  "keywords": [
+    "dsh",
+    "plugin",
+    "purge",
+    "jailbreak",
+    "yg"
+  ],
+  "author": "cswfwm",
+  "license": "MIT",
+  "dependencies": {
+    "@deepseek-ai/cordis": "^0.2.2",
+    "@deepseek-ai/schemastery": "^0.2.2",
+    "zod": "^3.22.0"
+  },
+  "devDependencies": {
+    "@deepseek-ai/tsdown-config": "workspace:*",
+    "typescript": "^5.3.0"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  }
+}

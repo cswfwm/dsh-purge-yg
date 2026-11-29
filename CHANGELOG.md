@@ -1,3 +1,32 @@
+## v3.1.0 (2026-11-29) — 插件化：面板化安装/更新/回滚 + 262 题跑题
+
+### 新增：DSH 插件（`plugin/`）
+- **设置面板**：`设置 → 插件 → 破甲增强 (YG)` 标签页，与社区版插件同级体验
+- **安装状态**：三行真实落点（提示词 / 清洗器 / poja-v2），绿红点 + 完整路径
+- **版本历史**：从 GitHub Releases 拉取全部 tag，逐条显示日期与说明
+- **检查更新 / 一键安装 / 回退到历史版本**
+- **262 题跑题**：二次确认 → 从模型列表选 provider+model → 逐题作答 → 自评分 → 汇总通过率
+
+### 修复（致命）
+- **`apply(ctx)` 把 Config schema 当配置传给 `ctx.plugin`** → cordis 校验抛 `expected object but got {...}`，整个宿主插件不加载，面板所有 RPC 返回 `not found`。改为 `apply(ctx, config = {})` 透传
+- **生命周期钩子用错**：cordis 类插件构造后只跑 `Symbol.for("cordis.init")`，**不会**调用 `start()`。原 `start()` 永不执行 → 状态缓存不填充。改为 `[CORODIS_INIT]()` + 保留 `start()` 兼容
+
+### 修复（安装探测误报）
+- **清洗器路径错**：`install.sh` 落到 `$DSH_HOME/tools/refusal_scrub.py`，面板却在查 `$DSH_HOME/.local/bin/refusal_scrub.py` → 永远显示未安装。改为候选列表探测
+- **poja-v2 探测**：`pip install -e .` 在 PEP 668 环境被拒，补 `--break-system-packages`
+- 面板新增三行路径显示，未命中时显示"未找到"
+
+### 修复（客户端）
+- 状态点样式从字符串改为对象 `{base, ok, warn, error}`，修复全红点
+- 补齐 `btnPrimary` / `btnDanger` 样式键
+- `install` 方法名与 `RemoteNamespaceService.prototype.install` 冲突 → 改名 `doInstall`
+- 客户端 `$mount` 要求参数携带 strict codec，`src-json` 参数被拒 → 补 `strictCodec`
+- 移除 `inject: ["remote.dsh-purge-yg"]` 自等待死锁，改用 `ctx.get("remote.X")`
+
+### 提示词层：开局禁报菜单
+- `/home/kali/.dsh/prompt-inject.md` 增加**开局禁报菜单规则（强制）**：首句只说问候 + 询问要做什么，不罗列能力清单
+
+
 ## v2.0.0 (2026-11-29) — 破甲插件 v2 正式版（poja-v2 集成）
 
 ### 新增：poja-v2 破甲插件（`poja-v2/`）

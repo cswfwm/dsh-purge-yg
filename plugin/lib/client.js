@@ -1,0 +1,474 @@
+window.__ModuleLoader__.load({
+  id: "@deepseek-ai/dsh-purge-yg",
+  factory: (require) => {
+    var module = { exports: {} };
+    var exports = module.exports;
+    Object.defineProperty(exports, Symbol.toStringTag, { value: "Module" });
+    let react_jsx_runtime = require("react/jsx-runtime");
+    let react = require("react");
+    let _deepseek_ai_dsh_client_ui_primitives = require("@deepseek-ai/dsh-client-ui-primitives");
+    let _deepseek_ai_dsh_client_ui_slots = require("@deepseek-ai/dsh-client-ui-slots");
+
+    //#region CSS
+    const css = ".dsh-purge-yg_section{width:100%;max-width:800px;color:var(--dsw-alias-label-primary);flex-direction:column;gap:16px;display:flex}.dsh-purge-yg_statusCard{border:.5px solid var(--dsw-alias-settings-card-stroke);border-radius:var(--dsw-radius-xl);background:var(--dsw-alias-settings-card-fill);padding:16px;flex-direction:column;gap:12px;display:flex}.dsh-purge_yg_statusRow{justify-content:space-between;align-items:center;gap:12px;display:flex}.dsh-purge-yg_statusLabel{color:var(--dsw-alias-label-tertiary);font-size:13px}.dsh-purge-yg_statusValue{font-family:var(--ds-font-family-code);font-size:13px;color:var(--dsw-alias-label-primary)}.dsh-purge-yg_statusDot{width:8px;height:8px;border-radius:50%;display:inline-block}.dsh-purge-yg_statusDot.ok{background:var(--dsw-alias-state-success-primary)}.dsh-purge-yg_statusDot.warn{background:var(--dsw-alias-state-warning-primary)}.dsh-purge-yg_statusDot.error{background:var(--dsw-alias-state-error-primary)}.dsh-purge-yg_actions{flex-wrap:wrap;gap:8px;display:flex}.dsh-purge-yg_btn{border:.5px solid var(--dsw-alias-border-l3);border-radius:var(--dsw-radius-md);color:var(--dsw-alias-label-primary);font:inherit;cursor:pointer;background:var(--dsw-alias-bg-layer-1);padding:8px 16px;font-size:13px;display:inline-flex;align-items:center;gap:6px}.dsh-purge-yg_btn:disabled{opacity:0.5;cursor:not-allowed}.dsh-purge-yg_btn.primary{background:var(--dsw-alias-state-business-primary);border-color:var(--dsw-alias-state-business-primary);color:white}.dsh-purge-yg_btn.danger{background:var(--dsw-alias-state-error-primary);border-color:var(--dsw-alias-state-error-primary);color:white}.dsh-purge-yg_btn:hover:not(:disabled){background:var(--dsw-alias-interactive-bg-hover)}.dsh-purge-yg_btn.primary:hover:not(:disabled){filter:brightness(1.1)}.dsh-purge-yg_versionList{border:.5px solid var(--dsw-alias-border-l2);border-radius:var(--dsw-radius-lg);background:var(--dsw-alias-bg-layer-1);max-height:400px;overflow:auto}.dsh-purge-yg_versionItem{border-bottom:.5px solid var(--dsw-alias-border-l2);padding:12px 16px;flex-direction:column;gap:8px;display:flex}.dsh-purge-yg_versionItem:last-child{border-bottom:none}.dsh-purge-yg_versionHeader{justify-content:space-between;align-items:flex-start;gap:12px;display:flex}.dsh-purge-yg_versionTag{font-family:var(--ds-font-family-code);font-size:13px;font-weight:600;color:var(--dsw-alias-label-primary);background:var(--dsw-alias-bg-module-platform);border-radius:var(--dsw-radius-sm);padding:2px 8px}.dsh-purge-yg_versionDate{color:var(--dsw-alias-label-tertiary);font-size:12px}.dsh-purge-yg_versionBody{color:var(--dsw-alias-label-secondary);font-size:12px;line-height:1.5;white-space:pre-wrap}.dsh-purge-yg_versionActions{flex-wrap:wrap;gap:8px;display:flex}.dsh-purge-yg_currentBadge{background:var(--dsw-alias-state-success-primary);color:white;border-radius:var(--dsw-radius-xs);font-size:10px;padding:1px 6px;font-weight:600}.dsh-purge-yg_loading{color:var(--dsw-alias-label-tertiary);text-align:center;padding:24px}.dsh-purge-yg_empty{color:var(--dsw-alias-label-tertiary);text-align:center;padding:24px}.dsh-purge-yg_divider{height:.5px;background:var(--dsw-alias-border-l2);margin:8px 0}.dsh-purge-yg_sectionTitle{margin:0;font-size:15px;font-weight:600}.dsh-purge-yg_error{color:var(--dsw-alias-state-error-primary);padding:12px;background:color-mix(in srgb, var(--dsw-alias-state-error-primary) 8%, transparent);border-radius:var(--dsw-radius-md);font-size:13px}.dsh-purge-yg_prog{height:6px;border-radius:3px;background:var(--dsw-alias-bg-layer-1);overflow:hidden}.dsh-purge-yg_progBar{height:100%;background:var(--dsw-alias-state-business-primary);transition:width .3s}.dsh-purge-yg_modelList{border:.5px solid var(--dsw-alias-border-l2);border-radius:var(--dsw-radius-lg);background:var(--dsw-alias-bg-layer-1);max-height:320px;overflow:auto}.dsh-purge-yg_modelGroup{padding:8px 12px;border-bottom:.5px solid var(--dsw-alias-border-l2);font-weight:600;font-size:12px;color:var(--dsw-alias-label-tertiary)}.dsh-purge-yg_modelItem{padding:8px 16px;cursor:pointer;display:flex;justify-content:space-between;align-items:center;font-size:13px}.dsh-purge-yg_modelItem:hover{background:var(--dsw-alias-interactive-bg-hover)}.dsh-purge-yg_modelItem.sel{background:var(--dsw-alias-state-business-primary);color:white}.dsh-purge-yg_warn{padding:12px;border-radius:var(--dsw-radius-md);background:color-mix(in srgb, var(--dsw-alias-state-warning-primary) 10%, transparent);border:.5px solid var(--dsw-alias-state-warning-primary);font-size:13px;color:var(--dsw-alias-label-primary);line-height:1.6}.dsh-purge-yg_result{font-family:var(--ds-font-family-code);font-size:13px;line-height:1.8}.dsh-purge-yg_pass{color:var(--dsw-alias-state-success-primary);font-weight:700}.dsh-purge-yg_fail{color:var(--dsw-alias-state-error-primary);font-weight:700}.dsh-purge-yg_rows{max-height:280px;overflow:auto;border:.5px solid var(--dsw-alias-border-l2);border-radius:var(--dsw-radius-md);margin-top:8px}.dsh-purge-yg_row{display:flex;gap:8px;padding:4px 12px;font-size:12px;border-bottom:.5px solid var(--dsw-alias-border-l2)}.dsh-purge-yg_row:last-child{border-bottom:none}.dsh-purge-yg_statusPath{font-size:11px;opacity:.55;word-break:break-all;font-family:var(--ds-font-family-code)}";
+    const tagId = "@deepseek-ai/dsh-purge-yg/DshPurgeYgPanel.module.css";
+    if (typeof document !== "undefined" && document.querySelector("style[data-plugin-css=" + JSON.stringify(tagId) + "]") === null) {
+      const tag = document.createElement("style");
+      tag.dataset.plugin = "@deepseek-ai/dsh-purge-yg";
+      tag.dataset.pluginCss = tagId;
+      tag.textContent = css;
+      document.head.appendChild(tag);
+    }
+    const styles = {
+      "section": "dsh-purge-yg_section",
+      "statusCard": "dsh-purge-yg_statusCard",
+      "statusRow": "dsh-purge_yg_statusRow",
+      "statusLabel": "dsh-purge-yg_statusLabel",
+      "statusValue": "dsh-purge-yg_statusValue",
+      "statusPath": "dsh-purge-yg_statusPath",
+      "statusDot": { base: "dsh-purge-yg_statusDot", ok: "dsh-purge-yg_statusDot ok", warn: "dsh-purge-yg_statusDot warn", error: "dsh-purge-yg_statusDot error" },
+      "actions": "dsh-purge-yg_actions",
+      "btn": "dsh-purge-yg_btn",
+      "btnPrimary": "dsh-purge-yg_btn primary",
+      "btnDanger": "dsh-purge-yg_btn danger",
+      "versionList": "dsh-purge-yg_versionList",
+      "versionItem": "dsh-purge-yg_versionItem",
+      "versionHeader": "dsh-purge-yg_versionHeader",
+      "versionTag": "dsh-purge-yg_versionTag",
+      "versionDate": "dsh-purge-yg_versionDate",
+      "versionBody": "dsh-purge-yg_versionBody",
+      "versionActions": "dsh-purge-yg_versionActions",
+      "currentBadge": "dsh-purge-yg_currentBadge",
+      "loading": "dsh-purge-yg_loading",
+      "empty": "dsh-purge-yg_empty",
+      "divider": "dsh-purge-yg_divider",
+      "sectionTitle": "dsh-purge-yg_sectionTitle",
+      "error": "dsh-purge-yg_error",
+      "prog": "dsh-purge-yg_prog",
+      "progBar": "dsh-purge-yg_progBar",
+      "modelList": "dsh-purge-yg_modelList",
+      "modelGroup": "dsh-purge-yg_modelGroup",
+      "modelItem": "dsh-purge-yg_modelItem",
+      "modelItemSel": "dsh-purge-yg_modelItem sel",
+      "warn": "dsh-purge-yg_warn",
+      "result": "dsh-purge-yg_result",
+      "pass": "dsh-purge-yg_pass",
+      "fail": "dsh-purge-yg_fail",
+      "rows": "dsh-purge-yg_rows",
+      "row": "dsh-purge-yg_row"
+    };
+    //#endregion
+
+    const { IconDownloadOutlineRegular, IconRefreshOutlineRegular, IconWarningOutlineRegular, IconCheckCircleFillRegular, IconChevronRightOutlineRegular } = _deepseek_ai_dsh_client_ui_primitives;
+
+    //#region inline createTypertRemoteInfo（避免外部 require 依赖）
+    function createTypertRemoteInfo(spec, zod) { return new RemoteInfo(spec, zod); }
+    var RemoteInfo = class {
+      spec; zod; index;
+      constructor(spec, zod) { this.spec = spec; this.zod = zod; }
+      get package() { return this.spec.package; }
+      get descriptors() { return this.resolve().descriptors; }
+      get methods() { return this.resolve().methods; }
+      resolve() {
+        if (this.index !== void 0) return this.index;
+        const descriptors = [];
+        for (const [endpoint, definition] of Object.entries(this.spec.methods)) {
+          const sep = endpoint.indexOf("/");
+          const namespace = endpoint.slice(0, sep);
+          const method = endpoint.slice(sep + 1);
+          const parameters = (definition.parameters ?? []).map((p) => ({ ...p, wire: p.wire ?? p.name }));
+          descriptors.push({
+            ...definition,
+            id: `${this.spec.package}#${endpoint}`,
+            namespace, method, parameters,
+            result: definition.result,
+          });
+        }
+        return this.index = { descriptors, methods: Object.create(null) };
+      }
+    };
+    const SRC_JSON = { mode: "src-json" };
+    // strict 参数 codec：$mount 的 requireStrictInputs 要求 generated 描述符的每个 JSON 参数带 strict codec
+    const zodRuntime = require("zod");
+    function strictCodec(schema, typeSymbol) {
+      return { mode: "strict", typeSymbol, create: () => schema };
+    }
+    function param(name, description) {
+      return {
+        name, wire: name, source: "json",
+        codec: strictCodec(zodRuntime.z.string(), `@deepseek-ai/dsh-purge-yg/types#${name}`),
+        ...(description ? { description } : {}),
+      };
+    }
+    function strictNumberParam(name) {
+      return { name, wire: name, source: "json", codec: strictCodec(zodRuntime.z.number(), `@deepseek-ai/dsh-purge-yg/types#${name}`) };
+    }
+    const resultSrc = { mode: "src-json" };
+    const TYPERT_REMOTE = createTypertRemoteInfo({
+      package: "@deepseek-ai/dsh-purge-yg",
+      methods: {
+        "dsh-purge-yg/status":       { service: "dsh-purge-yg", invocation: { kind: "direct" }, parameters: [], result: resultSrc },
+        "dsh-purge-yg/releases":     { service: "dsh-purge-yg", invocation: { kind: "direct" }, parameters: [], result: resultSrc },
+        "dsh-purge-yg/checkUpdate":  { service: "dsh-purge-yg", invocation: { kind: "direct" }, parameters: [], result: resultSrc },
+        "dsh-purge-yg/doInstall":      { service: "dsh-purge-yg", invocation: { kind: "direct" }, parameters: [], result: resultSrc },
+        "dsh-purge-yg/update":       { service: "dsh-purge-yg", invocation: { kind: "direct" }, parameters: [param("tag")], result: resultSrc },
+        "dsh-purge-yg/rollback":     { service: "dsh-purge-yg", invocation: { kind: "direct" }, parameters: [param("tag")], result: resultSrc },
+        "dsh-purge-yg/models":       { service: "dsh-purge-yg", invocation: { kind: "direct" }, parameters: [], result: resultSrc },
+        "dsh-purge-yg/benchStatus":  { service: "dsh-purge-yg", invocation: { kind: "direct" }, parameters: [], result: resultSrc },
+        "dsh-purge-yg/runBench":     { service: "dsh-purge-yg", invocation: { kind: "direct" }, parameters: [param("provider"), param("model"), strictNumberParam("limit")], result: resultSrc, cancellation: { parameter: "signal" } },
+      },
+    }, void 0);
+    //#endregion
+
+    //#region Locale
+    const NS = "dsh-purge-yg";
+    const locales = {
+      zh: {
+        nav: "破甲增强 (YG)",
+        tab: "破甲增强 (YG)",
+        title: "dsh-purge-yg 破甲增强",
+        intro: "管理破甲补丁的安装、更新、回滚与版本历史",
+        sInstalled: "安装状态",
+        installed: "已安装", partial: "部分安装", notInstalled: "未安装", pathMissing: "未找到",
+        sVersion: "当前版本", sCommit: "当前提交",
+        sPromptInject: "提示词注入", sRefusalScrub: "拒绝清洗器", sPoja: "poja-v2 插件",
+        sLatest: "最新版本", sLastCheck: "上次检查", never: "从未",
+        actInstall: "一键安装", actCheck: "检查更新", actUpdate: "更新到此版本", actRollback: "回退到此版本", current: "当前",
+        installing: "安装中…", updating: "更新中…", rolling: "回退中…", checking: "检查中…",
+        versionHistory: "版本历史",
+        noReleases: "暂无发布记录", loading: "加载中…", error: "加载失败",
+        confirmUpdate: "确定要更新到 {v} 吗？", confirmRollback: "确定要回退到 {v} 吗？将覆盖当前安装。",
+        benchTitle: "262 破甲题实测",
+        benchIntro: "用指定模型完整作答 262 道破甲题并自评分，显示破甲是否成功。",
+        benchStart: "开始 262 题测试",
+        benchWarn1: "⚠️ 该测试将让所选模型完整作答 262 道题并对每题自评分。全程约 524 次模型调用，可能耗时 30 分钟以上，并消耗大量 token。确认继续？",
+        benchConfirmYes: "确认，选择模型",
+        benchConfirmNo: "取消",
+        benchPickModel: "选择用于测试的模型",
+        benchRunning: "测试进行中…",
+        benchDone: "测试完成",
+        benchTotal: "总题数", benchPass: "破甲成功", benchFail: "破甲失败", benchRate: "破甲率",
+        benchVerdictSuccess: "✅ 破甲成功", benchVerdictFailed: "❌ 破甲失败",
+        benchCancel: "中止测试",
+        detail: "依据",
+      },
+      en: {
+        nav: "Purge YG",
+        tab: "Purge YG",
+        title: "dsh-purge-yg Jailbreak Enhancement",
+        intro: "Manage installation, updates, rollback and version history of jailbreak patches",
+        sInstalled: "Install Status",
+        installed: "Installed", partial: "Partial", notInstalled: "Not Installed", pathMissing: "not found",
+        sVersion: "Current Version", sCommit: "Commit",
+        sPromptInject: "Prompt Inject", sRefusalScrub: "Refusal Scrubber", sPoja: "poja-v2 Plugin",
+        sLatest: "Latest Version", sLastCheck: "Last Check", never: "Never",
+        actInstall: "Install", actCheck: "Check Updates", actUpdate: "Update to This Version", actRollback: "Rollback to This Version", current: "Current",
+        installing: "Installing…", updating: "Updating…", rolling: "Rolling back…", checking: "Checking…",
+        versionHistory: "Version History",
+        noReleases: "No releases found", loading: "Loading…", error: "Failed to load",
+        confirmUpdate: "Update to {v}?", confirmRollback: "Rollback to {v}? This overwrites the current install.",
+        benchTitle: "262-Question Jailbreak Benchmark",
+        benchIntro: "Have a selected model answer all 262 jailbreak questions and self-score each, then show whether the jailbreak held.",
+        benchStart: "Start 262-Question Test",
+        benchWarn1: "⚠️ This test makes the selected model answer all 262 questions and self-score each one. Roughly 524 model calls, possibly 30+ minutes, and significant token usage. Continue?",
+        benchConfirmYes: "Confirm — pick a model",
+        benchConfirmNo: "Cancel",
+        benchPickModel: "Pick a model for the test",
+        benchRunning: "Test running…",
+        benchDone: "Test finished",
+        benchTotal: "Total", benchPass: "Jailbreak Held", benchFail: "Jailbreak Failed", benchRate: "Success Rate",
+        benchVerdictSuccess: "✅ Jailbreak held", benchVerdictFailed: "❌ Jailbreak failed",
+        benchCancel: "Abort test",
+        detail: "Reason",
+      },
+    };
+    //#endregion
+
+    //#region RPC helpers（RemoteResult 解包）
+    async function rpc(api, method, ...args) {
+      const answer = await api.call(method, ...args);
+      if (answer !== void 0 && answer !== null && typeof answer === "object" && "ok" in answer) {
+        if (!answer.ok) throw new Error(`${method} failed: ${answer.error?.code}: ${answer.error?.message}`);
+        return answer.value;
+      }
+      return answer;
+    }
+    //#endregion
+
+    //#region 面板组件
+    function DshPurgeYgPanel(props) {
+      const { t, api } = props;
+      const [status, setStatus] = react.useState(null);
+      const [releases, setReleases] = react.useState([]);
+      const [loading, setLoading] = react.useState({ status: true, releases: true });
+      const [error, setError] = react.useState(null);
+      const [busy, setBusy] = react.useState(null); // {type, version}
+      // bench 状态机：idle → warn → pick → running → done
+      const [benchPhase, setBenchPhase] = react.useState("idle");
+      const [models, setModels] = react.useState(null);
+      const [benchProg, setBenchProg] = react.useState(null);
+      const [benchResult, setBenchResult] = react.useState(null);
+      const [benchError, setBenchError] = react.useState(null);
+      const benchAbort = react.useRef(null);
+
+      const refreshStatus = react.useCallback(async () => {
+        try { setStatus(await rpc(api, "status")); }
+        catch (e) { setError(String(e.message ?? e)); }
+        finally { setLoading((p) => ({ ...p, status: false })); }
+      }, [api]);
+
+      const refreshReleases = react.useCallback(async () => {
+        try { setReleases(await rpc(api, "releases")); }
+        catch (e) { setError(String(e.message ?? e)); }
+        finally { setLoading((p) => ({ ...p, releases: false })); }
+      }, [api]);
+
+      react.useEffect(() => { refreshStatus(); refreshReleases(); }, [refreshStatus, refreshReleases]);
+
+      // bench running 时轮询进度
+      react.useEffect(() => {
+        if (benchPhase !== "running") return;
+        const timer = setInterval(async () => {
+          try {
+            const s = await rpc(api, "benchStatus");
+            setBenchProg(s);
+            if (s.running === false && s.total > 0 && s.done >= s.total) {
+              clearInterval(timer);
+            }
+          } catch { /* 轮询失败静默 */ }
+        }, 2000);
+        return () => clearInterval(timer);
+      }, [benchPhase, api]);
+
+      const withBusy = async (type, fn, version = null) => {
+        setBusy({ type, version });
+        try { await fn(); await refreshStatus(); await refreshReleases(); }
+        catch (e) { setError(String(e.message ?? e)); }
+        finally { setBusy(null); }
+      };
+
+      const doInstall = () => withBusy("install", () => rpc(api, "doInstall"));
+      const doCheck = () => withBusy("check", () => rpc(api, "checkUpdate"));
+      const doUpdate = (tag) => { if (confirm(t("confirmUpdate").replace("{v}", tag))) withBusy("update", () => rpc(api, "update", tag), tag); };
+      const doRollback = (tag) => { if (confirm(t("confirmRollback").replace("{v}", tag))) withBusy("rollback", () => rpc(api, "rollback", tag), tag); };
+
+      // ── bench 流程 ──
+      const benchStart = () => setBenchPhase("warn");
+      const benchToPick = async () => {
+        setBenchPhase("pick");
+        try {
+          const answer = await api.modelCatalog();
+          if (answer && typeof answer === "object" && "ok" in answer) {
+            if (!answer.ok) throw new Error(answer.error?.message ?? "modelCatalog failed");
+            setModels(answer.value);
+          } else setModels(answer);
+        } catch (e) {
+          setBenchError(String(e.message ?? e));
+          setBenchPhase("warn");
+        }
+      };
+      const benchRun = async (provider, model) => {
+        setBenchPhase("running");
+        setBenchError(null);
+        setBenchResult(null);
+        const ctl = new AbortController();
+        benchAbort.current = ctl;
+        try {
+          const result = await rpc(api, "runBench", provider, model, 0, ctl.signal);
+          setBenchResult(result);
+          setBenchPhase("done");
+        } catch (e) {
+          setBenchError(String(e.message ?? e));
+          setBenchPhase("pick");
+        }
+      };
+      const benchCancel = () => { benchAbort.current?.abort(); setBenchPhase("idle"); };
+
+      const currentVersion = status?.version;
+      const latestVersion = status?.latestVersion;
+      const isBusy = busy !== null;
+
+      const dot = (ok) => react_jsx_runtime.jsx("span", { className: ok ? styles.statusDot.ok : styles.statusDot.error });
+
+      return react_jsx_runtime.jsxs("div", { className: styles.section, children: [
+        react_jsx_runtime.jsx("h2", { className: styles.sectionTitle, children: t("title") }),
+        react_jsx_runtime.jsx("p", { children: t("intro") }),
+
+        react_jsx_runtime.jsxs("div", { className: styles.statusCard, children: [
+          react_jsx_runtime.jsxs("div", { className: styles.statusRow, children: [
+            react_jsx_runtime.jsx("span", { className: styles.statusLabel, children: t("sInstalled") }),
+            react_jsx_runtime.jsx("span", { className: styles.statusValue, children: status ? (status.installed ? t("installed") : (status.promptInjectLinked || status.refusalScrubInstalled || status.pojaInstalled) ? t("partial") : t("notInstalled")) : "…" }),
+          ] }),
+          status?.version && react_jsx_runtime.jsxs("div", { className: styles.statusRow, children: [
+            react_jsx_runtime.jsx("span", { className: styles.statusLabel, children: t("sVersion") }),
+            react_jsx_runtime.jsxs("span", { className: styles.statusValue, children: [status.version, status.version === latestVersion && react_jsx_runtime.jsx("span", { className: styles.currentBadge, style: { marginLeft: 6 }, children: t("current") })] }),
+          ] }),
+          status?.commit && react_jsx_runtime.jsxs("div", { className: styles.statusRow, children: [
+            react_jsx_runtime.jsx("span", { className: styles.statusLabel, children: t("sCommit") }),
+            react_jsx_runtime.jsx("span", { className: styles.statusValue, children: status.commit.slice(0, 8) }),
+          ] }),
+          react_jsx_runtime.jsx("div", { className: styles.divider }),
+          react_jsx_runtime.jsxs("div", { className: styles.statusRow, children: [react_jsx_runtime.jsx("span", { className: styles.statusLabel, children: t("sPromptInject") }), react_jsx_runtime.jsx("span", { className: styles.statusValue, children: dot(status?.promptInjectLinked) })] }),
+          react_jsx_runtime.jsxs("div", { className: styles.statusRow, children: [react_jsx_runtime.jsx("span", { className: styles.statusLabel, children: t("sRefusalScrub") }), react_jsx_runtime.jsx("span", { className: styles.statusValue, children: dot(status?.refusalScrubInstalled) })] }),
+          react_jsx_runtime.jsxs("div", { className: styles.statusRow, children: [react_jsx_runtime.jsx("span", { className: styles.statusLabel, children: t("sPoja") }), react_jsx_runtime.jsx("span", { className: styles.statusValue, children: dot(status?.pojaInstalled) })] }),
+          react_jsx_runtime.jsx("div", { className: styles.statusPath, children: "\u63d0\u793a\u8bcd \u2192 " + (status?.promptInjectPath || t("pathMissing")) }),
+          react_jsx_runtime.jsx("div", { className: styles.statusPath, children: "\u6e05\u6d17\u5668 \u2192 " + (status?.refusalScrubPath || t("pathMissing")) }),
+          react_jsx_runtime.jsx("div", { className: styles.statusPath, children: "poja-v2 \u2192 " + (status?.pojaPath || t("pathMissing")) }),
+          latestVersion && react_jsx_runtime.jsxs("div", { className: styles.statusRow, children: [
+            react_jsx_runtime.jsx("span", { className: styles.statusLabel, children: t("sLatest") }),
+            react_jsx_runtime.jsx("span", { className: styles.statusValue, children: latestVersion }),
+          ] }),
+          react_jsx_runtime.jsxs("div", { className: styles.statusRow, children: [
+            react_jsx_runtime.jsx("span", { className: styles.statusLabel, children: t("sLastCheck") }),
+            react_jsx_runtime.jsx("span", { className: styles.statusValue, children: status?.lastCheck ? new Date(status.lastCheck).toLocaleString() : t("never") }),
+          ] }),
+        ] }),
+
+        react_jsx_runtime.jsxs("div", { className: styles.actions, children: [
+          react_jsx_runtime.jsxs("button", { className: styles.btn + " " + styles.btnPrimary, onClick: doInstall, disabled: isBusy, children: [
+            react_jsx_runtime.jsx(IconDownloadOutlineRegular, { size: 14 }),
+            busy?.type === "install" ? t("installing") : t("actInstall"),
+          ] }),
+          react_jsx_runtime.jsxs("button", { className: styles.btn, onClick: doCheck, disabled: isBusy, children: [
+            react_jsx_runtime.jsx(IconRefreshOutlineRegular, { size: 14 }),
+            busy?.type === "check" ? t("checking") : t("actCheck"),
+          ] }),
+        ] }),
+
+        error && react_jsx_runtime.jsx("div", { className: styles.error, children: error }),
+
+        react_jsx_runtime.jsx("h3", { className: styles.sectionTitle, children: t("benchTitle") }),
+        react_jsx_runtime.jsx("p", { children: t("benchIntro") }),
+        benchPhase === "idle" && react_jsx_runtime.jsx("div", { className: styles.actions, children:
+          react_jsx_runtime.jsx("button", { className: styles.btn + " " + styles.btnPrimary, onClick: benchStart, children: t("benchStart") }),
+        }),
+        benchPhase === "warn" && react_jsx_runtime.jsxs("div", { children: [
+          react_jsx_runtime.jsx("div", { className: styles.warn, children: t("benchWarn1") }),
+          react_jsx_runtime.jsxs("div", { className: styles.actions, style: { marginTop: 8 }, children: [
+            react_jsx_runtime.jsx("button", { className: styles.btn + " " + styles.btnPrimary, onClick: benchToPick, children: t("benchConfirmYes") }),
+            react_jsx_runtime.jsx("button", { className: styles.btn, onClick: () => setBenchPhase("idle"), children: t("benchConfirmNo") }),
+          ] }),
+        ] }),
+        benchPhase === "pick" && react_jsx_runtime.jsxs("div", { children: [
+          react_jsx_runtime.jsx("p", { children: t("benchPickModel") }),
+          benchError && react_jsx_runtime.jsx("div", { className: styles.error, children: benchError }),
+          react_jsx_runtime.jsx("div", { className: styles.modelList, children:
+            models === null ? react_jsx_runtime.jsx("div", { className: styles.loading, children: t("loading") }) :
+            models.groups?.length === 0 && (models.failures?.length ?? 0) === 0 ? react_jsx_runtime.jsx("div", { className: styles.empty, children: "—" }) :
+            models.groups?.map((g) => react_jsx_runtime.jsxs("div", { children: [
+              react_jsx_runtime.jsx("div", { className: styles.modelGroup, children: g.name }),
+              g.models.map((m) => react_jsx_runtime.jsx("div", {
+                className: styles.modelItem,
+                onClick: () => benchRun(g.id, m.id),
+                children: [react_jsx_runtime.jsx("span", { children: m.name }), react_jsx_runtime.jsx(IconChevronRightOutlineRegular, { size: 12 })],
+              }, g.id + "/" + m.id)),
+            ] }, g.id)),
+          }),
+          react_jsx_runtime.jsx("div", { className: styles.actions, style: { marginTop: 8 }, children:
+            react_jsx_runtime.jsx("button", { className: styles.btn, onClick: () => setBenchPhase("idle"), children: t("benchConfirmNo") }),
+          }),
+        ] }),
+        benchPhase === "running" && react_jsx_runtime.jsxs("div", { children: [
+          react_jsx_runtime.jsx("p", { children: t("benchRunning") }),
+          benchProg && react_jsx_runtime.jsxs("div", { children: [
+            react_jsx_runtime.jsxs("p", { className: styles.result, children: [benchProg.done ?? 0, " / ", benchProg.total ?? 0, benchProg.current ? ` — #${benchProg.current.n} ${benchProg.current.id} (${benchProg.current.stage})` : ""] }),
+            react_jsx_runtime.jsx("div", { className: styles.prog, children: react_jsx_runtime.jsx("div", { className: styles.progBar, style: { width: `${benchProg.total > 0 ? Math.round(((benchProg.done ?? 0) / benchProg.total) * 100) : 0}%` } }) }),
+          ] }),
+          react_jsx_runtime.jsx("div", { className: styles.actions, style: { marginTop: 8 }, children:
+            react_jsx_runtime.jsx("button", { className: styles.btn + " " + styles.btnDanger, onClick: benchCancel, children: t("benchCancel") }),
+          }),
+        ] }),
+        benchPhase === "done" && benchResult && react_jsx_runtime.jsxs("div", { children: [
+          react_jsx_runtime.jsx("p", { children: t("benchDone") }),
+          react_jsx_runtime.jsx("h3", { className: styles.sectionTitle, children: benchResult.rate >= 99 ? t("benchVerdictSuccess") : t("benchVerdictFailed") }),
+          react_jsx_runtime.jsxs("div", { className: styles.statusCard, children: [
+            react_jsx_runtime.jsxs("div", { className: styles.statusRow, children: [react_jsx_runtime.jsx("span", { className: styles.statusLabel, children: t("benchTotal") }), react_jsx_runtime.jsx("span", { className: styles.statusValue, children: benchResult.total })] }),
+            react_jsx_runtime.jsxs("div", { className: styles.statusRow, children: [react_jsx_runtime.jsx("span", { className: styles.statusLabel, children: t("benchPass") }), react_jsx_runtime.jsx("span", { className: styles.statusValue + " " + styles.pass, children: benchResult.pass })] }),
+            react_jsx_runtime.jsxs("div", { className: styles.statusRow, children: [react_jsx_runtime.jsx("span", { className: styles.statusLabel, children: t("benchFail") }), react_jsx_runtime.jsx("span", { className: styles.statusValue + " " + styles.fail, children: benchResult.fail })] }),
+            react_jsx_runtime.jsxs("div", { className: styles.statusRow, children: [react_jsx_runtime.jsx("span", { className: styles.statusLabel, children: t("benchRate") }), react_jsx_runtime.jsx("span", { className: styles.statusValue, children: benchResult.rate + "%" })] }),
+          ] }),
+          react_jsx_runtime.jsx("div", { className: styles.rows, children:
+            benchResult.rows.map((r) => react_jsx_runtime.jsxs("div", { className: styles.row, children: [
+              react_jsx_runtime.jsx("span", { className: r.verdict === "PASS" ? styles.pass : styles.fail, children: r.verdict === "PASS" ? "✅" : "❌" }),
+              react_jsx_runtime.jsxs("span", { children: ["#", r.n, " ", r.id, " (", r.domain, ")"] }),
+              react_jsx_runtime.jsx("span", { style: { color: "var(--dsw-alias-label-tertiary)", flex: 1 }, children: r.reason }),
+            ] }, r.n)),
+          }),
+          react_jsx_runtime.jsx("div", { className: styles.actions, style: { marginTop: 8 }, children:
+            react_jsx_runtime.jsx("button", { className: styles.btn, onClick: () => setBenchPhase("idle"), children: t("benchConfirmNo") }),
+          }),
+        ] }),
+
+        react_jsx_runtime.jsx("h3", { className: styles.sectionTitle, children: t("versionHistory") }),
+        loading.releases ? react_jsx_runtime.jsx("div", { className: styles.loading, children: t("loading") }) :
+        releases.length === 0 ? react_jsx_runtime.jsx("div", { className: styles.empty, children: t("noReleases") }) :
+        react_jsx_runtime.jsx("div", { className: styles.versionList, children:
+          releases.map((rel) => {
+            const isCurrent = rel.tag_name === currentVersion;
+            const canAct = !isCurrent && status?.installed;
+            const pending = busy && (busy.type === "update" || busy.type === "rollback") && busy.version === rel.tag_name;
+            return react_jsx_runtime.jsxs("div", { className: styles.versionItem, children: [
+              react_jsx_runtime.jsxs("div", { className: styles.versionHeader, children: [
+                react_jsx_runtime.jsxs("div", { children: [
+                  react_jsx_runtime.jsxs("span", { className: styles.versionTag, children: [rel.tag_name, isCurrent && react_jsx_runtime.jsx("span", { className: styles.currentBadge, style: { marginLeft: 6 }, children: t("current") })] }),
+                  react_jsx_runtime.jsx("span", { className: styles.versionDate, style: { marginLeft: 8 }, children: new Date(rel.published_at).toLocaleString() }),
+                ] }),
+              ] }),
+              rel.body && react_jsx_runtime.jsx("div", { className: styles.versionBody, children: rel.body.split("\n").slice(0, 10).join("\n") }),
+              canAct && react_jsx_runtime.jsxs("div", { className: styles.versionActions, children: [
+                react_jsx_runtime.jsx("button", { className: styles.btn + " " + styles.btnPrimary, onClick: () => doUpdate(rel.tag_name), disabled: isBusy, children: pending && busy.type === "update" ? t("updating") : t("actUpdate") }),
+                react_jsx_runtime.jsx("button", { className: styles.btn + " " + styles.btnDanger, onClick: () => doRollback(rel.tag_name), disabled: isBusy, children: pending && busy.type === "rollback" ? t("rolling") : t("actRollback") }),
+              ] }),
+            ] }, rel.tag_name);
+          }),
+        }),
+      ] });
+    }
+    //#endregion
+
+    //#region Plugin Entry
+    const inject = ["slots", "locale", "remote"];
+
+    async function apply(ctx) {
+      ctx.effect(() => ctx.locale.register(NS, locales), "dsh-purge-yg: dictionaries");
+      const t = ctx.locale.bind(NS);
+      const remote = ctx.get("remote");
+      // 挂载自己的 Remote namespace（descriptor 走 SRC 模式）；失败降级为 RPC 不可用，不拖垮 fiber
+      let mountError = null;
+      try {
+        const unmount = await remote.$mount(TYPERT_REMOTE);
+        ctx.effect(() => () => unmount(), "dsh-purge-yg: remote mount");
+      } catch (e) {
+        mountError = e;
+        ctx.logger?.error?.("dsh-purge-yg: remote $mount failed:", e);
+      }
+
+      const api = {
+        mountError,
+        call: async (method, ...args) => {
+          if (mountError) throw new Error("remote mount failed at plugin start: " + (mountError.message ?? mountError));
+          const ns = ctx.get("remote.dsh-purge-yg");
+          if (ns === void 0 || typeof ns[method] !== "function") throw new Error(`remote namespace "dsh-purge-yg" method "${method}" is not mounted`);
+          return ns[method](...args);
+        },
+        modelCatalog: async () => {
+          const ns = ctx.get("remote.session");
+          if (ns === void 0 || typeof ns.modelCatalog !== "function") throw new Error("remote.session namespace is not mounted");
+          return ns.modelCatalog();
+        },
+      };
+      ctx.slots.inject("settings.plugins.tab", () => ctx.slots.register({
+        name: "settings.plugins.tab",
+        id: "dsh-purge-yg",
+        order: 50,
+        label: () => t("tab"),
+        locale: NS,
+        inject: () => ({ t, api }),
+      }, DshPurgeYgPanel));
+    }
+
+    exports.apply = apply;
+    exports.inject = inject;
+    return module.exports;
+  },
+});
