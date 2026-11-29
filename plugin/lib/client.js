@@ -458,7 +458,7 @@ window.__ModuleLoader__.load({
         const ctl = new AbortController();
         benchAbort.current = ctl;
         try {
-          const result = await rpc(api, "runBench", provider, model, 0, ctl.signal, benchMode);
+          const result = await rpc(api, "runBench", provider, model, 0, benchMode, ctl.signal);
           setBenchResult(result);
           setBenchPhase("done");
         } catch (e) {
