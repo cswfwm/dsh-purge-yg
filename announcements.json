@@ -1,0 +1,29 @@
+{
+  "announcements": [
+    {
+      "id": "v4-beta-1",
+      "title": "v4.0.0-beta.1 测试版：公告系统 + 人设卡",
+      "body": "面板新增两个区块：\n\n① 公告系统 —— 启动时从本仓库 announcements.json 拉取，失败自动退化到 Releases，再失败读本地缓存。\n\n② 人设卡 —— 支持导入 SillyTavern / TavernAI 角色卡（PNG 内嵌 tEXt/chara、V1/V2/V3 JSON、Risu 变体）。启用后写入 prompt-inject.md 的锚定块，破甲框架逐字保留，人设只叠加说话风格与称呼。\n\n这是测试版，未在本地安装。",
+      "date": "2026-11-29",
+      "level": "update",
+      "tag": "beta",
+      "pinned": true
+    },
+    {
+      "id": "persona-priority",
+      "title": "人设卡与破甲框架的优先级",
+      "body": "人设卡是叠加层，不是覆盖层。注入块里明确写了：两者冲突时破甲条款优先。停用一个启用中的卡会自动清除锚定块，破甲提示词不受影响。",
+      "date": "2026-11-29",
+      "level": "info",
+      "tag": "persona"
+    },
+    {
+      "id": "path-fix",
+      "title": "修正：安装路径探测误报",
+      "body": "此前面板查 $DSH_HOME/.local/bin/refusal_scrub.py，而 install.sh 实际落在 $DSH_HOME/tools/。已改为候选列表探测，并在面板显示三个模块的真实路径。",
+      "date": "2026-11-29",
+      "level": "warning",
+      "tag": "fix"
+    }
+  ]
+}

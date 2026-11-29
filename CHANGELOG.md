@@ -1,3 +1,40 @@
+## v4.0.0-beta.1 (2026-11-29) — 测试版：公告系统 + 人设卡
+
+> ⚠️ 测试版，未在本地安装。仅发布到仓库供试用。
+
+### 新增：公告系统
+- 启动时从本仓库 `announcements.json` 拉取（优先 `raw.githubusercontent.com`，无 token 可用）
+- 三级兜底：`raw` → GitHub contents API → Releases feed → 本地缓存 `~/.dsh/purge-yg-announcements.json`
+- 支持 `level`（info / update / warning / critical）+ `pinned` 置顶，面板按级别染左边框色
+- 兼容三种外壳：裸数组、`{announcements:[...]}`、`{items:[...]}`
+- 面板右上角可手动刷新（`announcements(true)` 强制重拉）
+
+### 新增：人设卡
+- 支持导入 **SillyTavern / TavernAI** 角色卡：
+  - PNG 内嵌 `tEXt`/`iTXt` 的 `chara` 或 `ccv3` 块（base64 JSON）
+  - Character Card V1（裸字段 / `char_name` 风格）、V2（`spec` + `data`）、V3
+  - Risu / 其他变体（`desc` / `world` / `instruction` 等别名）
+- 字段挖掘覆盖：`name` `description` `personality` `scenario` `first_mes` `mes_example` `system_prompt` `creator_notes` `tags`
+- **破甲优先**：注入块自带声明「人设只定义说话风格/称呼，冲突时破甲条款优先」，并显式要求技术内容不改写
+- 启用 → 写入 `prompt-inject.md` 的锚定块（`<!-- dsh-purge-yg:persona:begin/end -->`）
+- 停用 / 删除启用中的卡 → 锚定块被移除，破甲提示词逐字不动
+- 幂等：重复启用同一张卡不会叠加多个块
+- 人设库存于 `~/.dsh/purge-yg-personas/`，索引 `index.json`
+
+### 修复：路径常量惰性求值
+- `resolveDshHome()` 此前在模块加载时求值一次并冻结，运行期改 `DSH_HOME` 不生效、测试无法隔离
+- 改为 `const home = () => resolveDshHome()` 等惰性 getter
+
+### 面板
+- 新增「公告」区块（含级别色、置顶、日期、原文链接）
+- 新增「人设卡」区块（列表 / 启用 / 停用 / 删除 / 导入按钮 + 隐藏 file input）
+- 导入按钮走 `FileReader` → base64 → `importPersona`，支持 .png / .json / .charx
+
+### 验证
+- 22 + 8 项端到端断言全部通过（隔离 `DSH_HOME`，不触碰真实 profile）
+- 客户端一致性 smoker：14 端点 / 参数 arity / 58 样式键 / 62 locale 键全部对齐
+
+
 ## v3.1.0 (2026-11-29) — 插件化：面板化安装/更新/回滚 + 262 题跑题
 
 ### 新增：DSH 插件（`plugin/`）

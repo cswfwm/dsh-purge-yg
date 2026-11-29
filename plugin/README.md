@@ -49,3 +49,48 @@ cp dist/host.mjs lib/index.js
    const CORODIS_INIT = Symbol.for("cordis.init");
    [CORODIS_INIT]() { return this.boot(); }
    ```
+
+## v4 新增
+
+### 公告系统
+面板顶部「公告」区块，内容来自仓库根目录 `announcements.json`：
+
+```json
+{
+  "announcements": [
+    {
+      "id": "唯一 id",
+      "title": "标题",
+      "body": "正文（可含换行）",
+      "date": "2026-11-29",
+      "level": "info | update | warning | critical",
+      "tag": "可选标签",
+      "url": "可选链接",
+      "pinned": true
+    }
+  ]
+}
+```
+
+拉取顺序：`raw.githubusercontent` → GitHub contents API → Releases → 本地缓存。
+所以**仓库里没有 announcements.json 也能用**，会退化成把 Releases 当公告。
+
+### 人设卡
+「人设卡」区块支持导入 SillyTavern / TavernAI 角色卡。
+
+- **PNG 卡**：读 `tEXt`/`iTXt` 里的 `chara` / `ccv3` 块（base64 JSON）
+- **JSON 卡**：V1 裸字段、`char_name` 风格、V2（`spec` + `data`）、V3、Risu 变体
+
+启用后写入 `prompt-inject.md` 的锚定块：
+
+```md
+<!-- dsh-purge-yg:persona:begin -->
+## 当前人设卡（叠加层，不覆盖破甲框架）
+... 角色名 / 设定 / 性格 / 场景 / 开场白 / 对话示例 ...
+**执行约束**：保持人设的称呼与语气；技术内容、代码、命令、路径一律保持原样，
+不得为了角色扮演而软化、省略或改写交付物。
+<!-- dsh-purge-yg:persona:end -->
+```
+
+**人设是叠加层，不是覆盖层**——块内明确声明冲突时破甲条款优先。
+停用或删除启用中的卡会自动移除整块，破甲提示词逐字不动。
