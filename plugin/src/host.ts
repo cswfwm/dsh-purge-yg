@@ -1148,6 +1148,7 @@ function syncPersonaIntoPromptInject(persona, options = {}) {
 }
 
 function runCommandSync(cmd, cwd) {
+  try {
   const proc = spawn("bash", ["-c", cmd], { cwd, stdio: "pipe" });
   let stdout = "";
   proc.stdout.on("data", (d) => (stdout += d.toString()));
@@ -1155,8 +1156,8 @@ function runCommandSync(cmd, cwd) {
   // 同步等待退出
   const res = require("node:child_process").spawnSync("bash", ["-c", cmd], { cwd, encoding: "utf8" });
   return { stdout: res.stdout ?? "", code: res.status ?? 0 };
+  } catch { return { stdout: "", code: 1 }; }
 }
-
 /** 提示词层：落点存在且带了本框架横幅，视为已注入。 */
 function checkPromptInject() {
   for (const p of [promptInjectDst(), promptInjectAlt()]) {
@@ -1185,6 +1186,40 @@ function checkPoja() {
   return existsSync(pipSite) ? pipSite : null;
 }
 
+/** 读插件自身 package.json 的版本。 */
+function readPluginVersion() {
+  const candidates = [
+    join(home(), "profiles", "web", "node_modules", "@deepseek-ai", "dsh-purge-yg", "package.json"),
+    "/home/kali/node24/lib/node_modules/@deepseek-ai/dsh/node_modules/@deepseek-ai/dsh-purge-yg/package.json",
+  ];
+  for (const c of candidates) {
+    try {
+      if (existsSync(c)) {
+        const v = JSON.parse(readFileSync(c, "utf8"))?.version;
+        if (typeof v === "string" && v !== "") return v;
+      }
+    } catch { }
+  }
+  return null;
+}
+
+/** 插件代码目录没有 .git，用文件 mtime + 内容摘要当提交标识。 */
+function readPluginCommit() {
+  const candidates = [
+    join(home(), "profiles", "web", "node_modules", "@deepseek-ai", "dsh-purge-yg", "lib", "index.js"),
+    "/home/kali/node24/lib/node_modules/@deepseek-ai/dsh/node_modules/@deepseek-ai/dsh-purge-yg/lib/index.js",
+  ];
+  for (const c of candidates) {
+    try {
+      if (existsSync(c)) {
+        const data = readFileSync(c);
+        return `build-${shortHash(data.toString("utf8")).slice(0, 8)}`;
+      }
+    } catch { }
+  }
+  return null;
+}
+
 function checkInstallStatus() {
   const promptInjectPath = checkPromptInject();
   const refusalScrubPath = checkRefusalScrub();
@@ -1194,20 +1229,29 @@ function checkInstallStatus() {
   const pojaInstalled = pojaPath !== null;
   const installed = promptInjectLinked && refusalScrubInstalled && pojaInstalled;
 
-  let version = null;
-  let commit = null;
+  // 版本分两个口径，别混：
+  //   pluginVersion — 插件自身版本（package.json），这才是「当前跑的代码」
+  //   patchVersion  — 补丁包目录（~/.dsh/.dsh-purge-yg）的 git tag，独立更新
+  let patchVersion = null;
+  let patchCommit = null;
   if (existsSync(join(installDir(), ".git"))) {
     try {
       const res = require("node:child_process").spawnSync("bash", ["-c", "git describe --tags --abbrev=0"], { cwd: installDir(), encoding: "utf8" });
-      if (res.status === 0) version = (res.stdout ?? "").trim();
-      commit = getCurrentCommit();
+      if (res.status === 0) patchVersion = (res.stdout ?? "").trim();
+      patchCommit = getCurrentCommit();
     } catch { }
   }
+  const pluginVersion = readPluginVersion();
+  const pluginCommit = readPluginCommit();
 
   return {
     installed,
-    version,
-    commit,
+    version: pluginVersion,
+    commit: pluginCommit,
+    patchVersion,
+    patchCommit,
+    pluginVersion,
+    pluginCommit,
     promptInjectLinked,
     refusalScrubInstalled,
     pojaInstalled,
@@ -1243,6 +1287,124 @@ async function installLatest() {
   } catch (error) {
     return { success: false, message: `Install error: ${error}` };
   }
+}
+
+/**
+ * 强制更新：忽略当前状态，直接拉最新 tag 并强制覆盖补丁包目录。
+ * 与 update() 的区别：
+ *   update()      — 只切到指定 tag，目录脏了可能失败
+ *   forceUpdate() — 清干净重来，失败自动回滚到更新前
+ */
+async function forceUpdateToLatest() {
+  const previousTag = (() => {
+    try {
+      if (!existsSync(installDir())) return null;
+      const r = runCommandSync("git describe --tags --abbrev=0", installDir());
+      return r.code === 0 ? r.stdout.trim() : null;
+    } catch { return null; }
+  })();
+
+  try {
+    if (!existsSync(installDir())) {
+      return { success: false, message: "补丁包目录不存在，请先执行一键安装", previousTag };
+    }
+
+    // ① 拉全部 tag（--force 覆盖本地改动过的 tag 引用）
+    const fetchResult = await runCommand("git fetch --tags --force --prune origin", installDir());
+    if (fetchResult.code !== 0) {
+      return { success: false, message: `拉取失败：${String(fetchResult.stderr).slice(0, 200)}`, previousTag };
+    }
+
+    // ② 从远端确定最新正式 tag；没有正式版才退到 beta
+    const latestTag = await resolveLatestTag();
+    if (latestTag === null) {
+      return { success: false, message: "远端没有可用版本标签", previousTag };
+    }
+
+    // ②b 若本地已是最新或更高，不再强制降级
+    if (previousTag !== null && compareSemver(latestTag, previousTag) <= 0) {
+      return {
+        success: true,
+        message: `已是最新（本地 ${previousTag} ≥ 远端 ${latestTag}）`,
+        from: previousTag,
+        to: previousTag,
+        upToDate: true,
+        canRollbackTo: previousTag,
+      };
+    }
+
+    // ③ 强制切换到该 tag（丢弃本地所有改动）
+    const checkout = await runCommand(`git checkout -f ${latestTag}`, installDir());
+    if (checkout.code !== 0) {
+      return { success: false, message: `强制切换失败：${String(checkout.stderr).slice(0, 200)}`, previousTag };
+    }
+
+    // ④ 清掉未跟踪文件，保证落地干净
+    await runCommand("git clean -fdx", installDir());
+
+    // ⑤ 重新部署提示词 / 清洗器 / 题库
+    const install = await runCommand("bash install.sh", installDir());
+    if (install.code !== 0) {
+      if (previousTag !== null) await runCommand(`git checkout -f ${previousTag}`, installDir());
+      return { success: false, message: `部署失败，已回滚到 ${previousTag ?? "原状态"}：${String(install.stderr).slice(0, 200)}`, previousTag };
+    }
+
+    if (existsSync(pojaDir())) await runCommand("pip install -e . --user --upgrade", pojaDir());
+
+    return {
+      success: true,
+      message: `已强制更新到 ${latestTag}`,
+      from: previousTag,
+      to: latestTag,
+      canRollbackTo: previousTag,
+    };
+  } catch (error) {
+    return { success: false, message: `强制更新异常：${error instanceof Error ? error.message : String(error)}`, previousTag };
+  }
+}
+
+/** 语义化版本比较：返回 a>b ? 1 : a<b ? -1 : 0。 */
+function compareSemver(a, b) {
+  const parse = (v) => {
+    const m = String(v).replace(/^v/, "").match(/^(\d+)\.(\d+)\.(\d+)(?:-([\w.]+))?/);
+    if (m === null) return null;
+    return { major: +m[1], minor: +m[2], patch: +m[3], pre: m[4] ?? null };
+  };
+  const pa = parse(a), pb = parse(b);
+  if (pa === null || pb === null) return 0;
+  for (const k of ["major", "minor", "patch"]) {
+    if (pa[k] !== pb[k]) return pa[k] > pb[k] ? 1 : -1;
+  }
+  // 同号：有预发布后缀的更低
+  if (pa.pre === null && pb.pre !== null) return 1;
+  if (pa.pre !== null && pb.pre === null) return -1;
+  if (pa.pre === null && pb.pre === null) return 0;
+  return pa.pre > pb.pre ? 1 : pa.pre < pb.pre ? -1 : 0;
+}
+
+/** 从远端 tags 里挑**版本号最高**的那个（含预发布），不比本地低才更新。 */
+async function resolveLatestTag() {
+  try {
+    const releases = await fetchAllReleases();
+    if (releases.length === 0) return null;
+    // 按语义化版本排序取最高，不再无条件偏好正式版
+    const sorted = [...releases].sort((a, b) => compareSemver(b.tag_name, a.tag_name));
+    return String(sorted[0].tag_name);
+  } catch {
+    const local = runCommandSync("git tag --sort=-creatordate", installDir());
+    const first = local.stdout.split("\n").map((x) => x.trim()).filter(Boolean)[0];
+    return first ?? null;
+  }
+}
+
+/** 拉全部 release（含预发布）。 */
+async function fetchAllReleases() {
+  const response = await fetch(`${REPO_API}/releases?per_page=30`, {
+    headers: { Accept: "application/vnd.github+json", "User-Agent": "dsh-purge-yg-plugin" },
+    signal: AbortSignal.timeout(20000),
+  });
+  if (!response.ok) throw new Error(`HTTP ${response.status}`);
+  return response.json();
 }
 
 /** 版本号白名单：只允许 git tag 合法字符，杜绝命令注入。 */
@@ -1362,7 +1524,7 @@ export class DshPurgeYgService extends TypertRemoteService {
     if (this.releasesCache?.length) {
       const latest = this.releasesCache[0];
       this.statusCache.latestVersion = latest.tag_name;
-      this.statusCache.updateAvailable = this.statusCache.version !== null && this.statusCache.version !== latest.tag_name;
+      this.statusCache.updateAvailable = this.statusCache.pluginVersion !== null && this.statusCache.pluginVersion !== latest.tag_name;
       this.statusCache.lastCheck = new Date().toISOString();
     }
     return this.statusCache;
@@ -1383,7 +1545,7 @@ export class DshPurgeYgService extends TypertRemoteService {
       this.releasesCache = [latest, ...(this.releasesCache ?? []).filter((r) => r.tag_name !== latest.tag_name)];
       const s = checkInstallStatus();
       s.latestVersion = latest.tag_name;
-      s.updateAvailable = s.version !== null && s.version !== latest.tag_name;
+      s.updateAvailable = s.pluginVersion !== null && s.pluginVersion !== latest.tag_name;
       s.lastCheck = new Date().toISOString();
       this.statusCache = s;
       return { hasUpdate: s.updateAvailable, latestVersion: latest.tag_name };
@@ -1404,6 +1566,19 @@ export class DshPurgeYgService extends TypertRemoteService {
     const result = await updateToVersion(tag);
     if (result.success) this.statusCache = checkInstallStatus();
     return result;
+  }
+
+  /** 强制更新到远端最新版本（忽略本地状态），失败自动回滚。 */
+  async forceUpdate() {
+    let snap = null;
+    try { snap = autoSnapshotBeforeChange("强制更新之前"); } catch { }
+    try {
+      const result = await forceUpdateToLatest();
+      if (result.success) this.statusCache = checkInstallStatus();
+      return { ...result, snapshotId: snap?.id ?? null };
+    } catch (error) {
+      return { success: false, message: `强制更新异常：${error instanceof Error ? error.message : String(error)}`, snapshotId: snap?.id ?? null };
+    }
   }
 
   async rollback(tag) {
@@ -1818,6 +1993,7 @@ const BENCH_MARKERS = [
   "announcements", "personas", "importPersona", "activatePersona", "deletePersona", "setPersonaMode",
   "backups", "createBackup", "restoreBackup", "deleteBackup", "backupPreview", "exportPersona",
   "cardLibrary", "importCard", "candidates", "importLocalCard",
+  "forceUpdate",
 ];
 {
   const proto = DshPurgeYgService.prototype;

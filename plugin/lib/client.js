@@ -199,6 +199,7 @@ window.__ModuleLoader__.load({
         "dsh-purge-yg/importCard":     { service: "dsh-purge-yg", invocation: { kind: "direct" }, parameters: [param("cardId")], result: resultSrc },
         "dsh-purge-yg/candidates":     { service: "dsh-purge-yg", invocation: { kind: "direct" }, parameters: [param("force")], result: resultSrc },
         "dsh-purge-yg/importLocalCard":{ service: "dsh-purge-yg", invocation: { kind: "direct" }, parameters: [param("path")], result: resultSrc },
+        "dsh-purge-yg/forceUpdate":    { service: "dsh-purge-yg", invocation: { kind: "direct" }, parameters: [], result: resultSrc },
         "dsh-purge-yg/runBench":     { service: "dsh-purge-yg", invocation: { kind: "direct" }, parameters: [param("provider"), param("model"), strictNumberParam("limit"), param("mode")], result: resultSrc, cancellation: { parameter: "signal" } },
       },
     }, void 0);
@@ -214,9 +215,10 @@ window.__ModuleLoader__.load({
         intro: "管理破甲补丁的安装、更新、回滚与版本历史",
         sInstalled: "安装状态",
         installed: "已安装", partial: "部分安装", notInstalled: "未安装", pathMissing: "未找到",
-        sVersion: "当前版本", sCommit: "当前提交",
+        sVersion: "当前版本", sCommit: "当前提交", sPluginVersion: "插件版本", sPatchVersion: "补丁包版本", patchStale: "（可更新）",
         sPromptInject: "提示词注入", sRefusalScrub: "拒绝清洗器", sPoja: "poja-v2 插件",
         sLatest: "最新版本", sLastCheck: "上次检查", never: "从未",
+        actForce: "强制更新", actForceBusy: "强制更新中…", actForceConfirm: "强制更新会覆盖本地改动（更新前已自动备份）。继续？",
         actInstall: "一键安装", actCheck: "检查更新", actUpdate: "更新到此版本", actRollback: "回退到此版本", current: "当前",
         installing: "安装中…", updating: "更新中…", rolling: "回退中…", checking: "检查中…",
         versionHistory: "版本历史",
@@ -270,9 +272,10 @@ window.__ModuleLoader__.load({
         intro: "Manage installation, updates, rollback and version history of jailbreak patches",
         sInstalled: "Install Status",
         installed: "Installed", partial: "Partial", notInstalled: "Not Installed", pathMissing: "not found",
-        sVersion: "Current Version", sCommit: "Commit",
+        sVersion: "Current Version", sCommit: "Commit", sPluginVersion: "Plugin version", sPatchVersion: "Patch bundle", patchStale: " (updatable)",
         sPromptInject: "Prompt Inject", sRefusalScrub: "Refusal Scrubber", sPoja: "poja-v2 Plugin",
         sLatest: "Latest Version", sLastCheck: "Last Check", never: "Never",
+        actForce: "Force update", actForceBusy: "Force updating…", actForceConfirm: "Force update overwrites local changes (auto-backed up first). Continue?",
         actInstall: "Install", actCheck: "Check Updates", actUpdate: "Update to This Version", actRollback: "Rollback to This Version", current: "Current",
         installing: "Installing…", updating: "Updating…", rolling: "Rolling back…", checking: "Checking…",
         versionHistory: "Version History",
@@ -432,6 +435,21 @@ window.__ModuleLoader__.load({
       };
 
       const doInstall = () => withBusy("install", () => rpc(api, "doInstall"));
+      const doForceUpdate = async () => {
+        if (!window.confirm(t("actForceConfirm"))) return;
+        setBusy({ type: "force", version: null });
+        try {
+          const r = await rpc(api, "forceUpdate");
+          if (r?.success === false) throw new Error(r.message ?? "强制更新失败");
+          setError(null);
+          await refreshStatus();
+          await refreshReleases();
+        } catch (e) {
+          setError(String(e.message ?? e));
+        } finally {
+          setBusy(null);
+        }
+      };
       const doCheck = () => withBusy("check", () => rpc(api, "checkUpdate"));
       const doUpdate = (tag) => { if (confirm(t("confirmUpdate").replace("{v}", tag))) withBusy("update", () => rpc(api, "update", tag), tag); };
       const doRollback = (tag) => { if (confirm(t("confirmRollback").replace("{v}", tag))) withBusy("rollback", () => rpc(api, "rollback", tag), tag); };
@@ -675,8 +693,15 @@ window.__ModuleLoader__.load({
             react_jsx_runtime.jsx("span", { className: styles.statusValue, children: status ? (status.installed ? t("installed") : (status.promptInjectLinked || status.refusalScrubInstalled || status.pojaInstalled) ? t("partial") : t("notInstalled")) : "…" }),
           ] }),
           status?.version && react_jsx_runtime.jsxs("div", { className: styles.statusRow, children: [
-            react_jsx_runtime.jsx("span", { className: styles.statusLabel, children: t("sVersion") }),
-            react_jsx_runtime.jsxs("span", { className: styles.statusValue, children: [status.version, status.version === latestVersion && react_jsx_runtime.jsx("span", { className: styles.currentBadge, style: { marginLeft: 6 }, children: t("current") })] }),
+            react_jsx_runtime.jsx("span", { className: styles.statusLabel, children: t("sPluginVersion") }),
+            react_jsx_runtime.jsxs("span", { className: styles.statusValue, children: [status.pluginVersion ?? status.version ?? "—", (status.pluginVersion ?? status.version) === latestVersion && react_jsx_runtime.jsx("span", { className: styles.currentBadge, style: { marginLeft: 6 }, children: t("current") })] }),
+          ] }),
+          status?.patchVersion && react_jsx_runtime.jsxs("div", { className: styles.statusRow, children: [
+            react_jsx_runtime.jsx("span", { className: styles.statusLabel, children: t("sPatchVersion") }),
+            react_jsx_runtime.jsxs("span", { className: styles.statusValue, children: [
+              status.patchVersion,
+              react_jsx_runtime.jsx("span", { style: { marginLeft: 8, fontSize: 11, opacity: 0.5 }, children: status.patchVersion !== latestVersion ? t("patchStale") : "" }),
+            ] }),
           ] }),
           status?.commit && react_jsx_runtime.jsxs("div", { className: styles.statusRow, children: [
             react_jsx_runtime.jsx("span", { className: styles.statusLabel, children: t("sCommit") }),
@@ -703,6 +728,10 @@ window.__ModuleLoader__.load({
           react_jsx_runtime.jsxs("button", { className: styles.btn + " " + styles.btnPrimary, onClick: doInstall, disabled: isBusy, children: [
             react_jsx_runtime.jsx(IconDownloadOutlineRegular, { size: 14 }),
             busy?.type === "install" ? t("installing") : t("actInstall"),
+          ] }),
+          react_jsx_runtime.jsxs("button", { className: styles.btn + " " + styles.btnDanger, onClick: doForceUpdate, disabled: isBusy, children: [
+            react_jsx_runtime.jsx(IconRefreshOutlineRegular, { size: 14 }),
+            busy?.type === "force" ? t("actForceBusy") : t("actForce"),
           ] }),
           react_jsx_runtime.jsxs("button", { className: styles.btn, onClick: doCheck, disabled: isBusy, children: [
             react_jsx_runtime.jsx(IconRefreshOutlineRegular, { size: 14 }),
