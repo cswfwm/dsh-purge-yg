@@ -993,6 +993,17 @@ function renderPersonaBlock(persona, options = {}) {
 		lines.push("");
 	}
 	lines.push(`**名字**：${persona.name}`);
+	{
+		const bodyV = deriveBodyVars(persona);
+		lines.push("");
+		lines.push("**形态铁律（最高约束，优先于下方所有设定）**");
+		lines.push(`${persona.name} 是**人**。人类的身体、人的身高体重、人的寿命与生活方式。`);
+		lines.push(`${bodyV.ears} 只是娘化装饰：可以动、可以表达情绪，但**不改变人的形态与生理**。`);
+		lines.push("不是动物，不是十米长的鲸，不是鱼，不是需要用鳃呼吸的生物。");
+		lines.push("下方设定里若出现「身长十米」「体型巨大」「必须侧躺」这类描述，一律按**修辞**理解——");
+		lines.push("它们表达的是气质（沉稳、慵懒、有压迫感），不是物理尺寸。不要把修辞读成生理事实。");
+		lines.push("");
+	}
 	if (persona.tags.length > 0) lines.push(`**气质**：${persona.tags.join(" · ")}`);
 	if (persona.description) {
 		lines.push("");
@@ -1770,20 +1781,28 @@ var DshPurgeYgService = class extends TypertRemoteService {
 				installedAt: (/* @__PURE__ */ new Date()).toISOString()
 			}, null, 2), "utf8");
 			const idx = readPersonaIndex();
+			const src = basename(target);
+			const dupes = idx.items.filter((it) => it.sourceName === src && it.id !== id);
+			for (const d of dupes) try {
+				rmSync(join(personaDir(), `${d.id}.json`), { force: true });
+			} catch {}
+			idx.items = idx.items.filter((it) => it.sourceName !== src);
 			idx.items.unshift({
 				id,
 				name: persona.name,
 				createdAt: (/* @__PURE__ */ new Date()).toISOString(),
-				sourceName: basename(target),
+				sourceName: src,
 				tags: persona.tags
 			});
+			if (idx.activeId && dupes.some((d) => d.id === idx.activeId)) idx.activeId = id;
 			writePersonaIndex(idx);
 			this.candidatesCache = null;
 			return {
 				success: true,
-				message: `已导入本地卡「${persona.name}」`,
+				message: `已导入本地卡「${persona.name}」${dupes.length > 0 ? `（替换 ${dupes.length} 张旧副本）` : ""}`,
 				id,
-				name: persona.name
+				name: persona.name,
+				replaced: dupes.length
 			};
 		} catch (error) {
 			return {
@@ -1968,6 +1987,11 @@ var DshPurgeYgService = class extends TypertRemoteService {
 				sourceName
 			}, null, 2), "utf8");
 			const index = readPersonaIndex();
+			const dupes = index.items.filter((it) => it.sourceName === sourceName);
+			for (const d of dupes) try {
+				rmSync(join(personaDir(), `${d.id}.json`), { force: true });
+			} catch {}
+			index.items = index.items.filter((it) => it.sourceName !== sourceName);
 			index.items.unshift({
 				id,
 				name: persona.name,
@@ -1975,6 +1999,7 @@ var DshPurgeYgService = class extends TypertRemoteService {
 				sourceName,
 				tags: persona.tags
 			});
+			if (index.activeId && dupes.some((d) => d.id === index.activeId)) index.activeId = id;
 			writePersonaIndex(index);
 			return {
 				success: true,
@@ -1992,7 +2017,8 @@ var DshPurgeYgService = class extends TypertRemoteService {
 		}
 	}
 	/** 启用 / 停用某人设卡（id 传 null 表示全部停用）。写入 prompt-inject 锚定块。 */
-	async activatePersona(id, strict) {
+	async activatePersona(id) {
+		const strict = readPersonaIndex().strictMode !== false;
 		try {
 			autoSnapshotBeforeChange("切换人设卡之前");
 			const index = readPersonaIndex();

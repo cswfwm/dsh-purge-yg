@@ -186,7 +186,7 @@ window.__ModuleLoader__.load({
         "dsh-purge-yg/announcements":  { service: "dsh-purge-yg", invocation: { kind: "direct" }, parameters: [param("force")], result: resultSrc },
         "dsh-purge-yg/personas":       { service: "dsh-purge-yg", invocation: { kind: "direct" }, parameters: [], result: resultSrc },
         "dsh-purge-yg/importPersona":  { service: "dsh-purge-yg", invocation: { kind: "direct" }, parameters: [param("filename"), param("contentBase64")], result: resultSrc },
-        "dsh-purge-yg/activatePersona":{ service: "dsh-purge-yg", invocation: { kind: "direct" }, parameters: [param("id"), param("strict")], result: resultSrc },
+        "dsh-purge-yg/activatePersona":{ service: "dsh-purge-yg", invocation: { kind: "direct" }, parameters: [param("id")], result: resultSrc },
         "dsh-purge-yg/deletePersona":  { service: "dsh-purge-yg", invocation: { kind: "direct" }, parameters: [param("id")], result: resultSrc },
         "dsh-purge-yg/setPersonaMode": { service: "dsh-purge-yg", invocation: { kind: "direct" }, parameters: [param("strict")], result: resultSrc },
         "dsh-purge-yg/exportPersona":  { service: "dsh-purge-yg", invocation: { kind: "direct" }, parameters: [param("id"), param("format")], result: resultSrc },
