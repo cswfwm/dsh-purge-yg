@@ -199,6 +199,7 @@ window.__ModuleLoader__.load({
         "dsh-purge-yg/backupPreview":  { service: "dsh-purge-yg", invocation: { kind: "direct" }, parameters: [param("id")], result: resultSrc },
         "dsh-purge-yg/cardLibrary":    { service: "dsh-purge-yg", invocation: { kind: "direct" }, parameters: [param("force")], result: resultSrc },
         "dsh-purge-yg/importCard":     { service: "dsh-purge-yg", invocation: { kind: "direct" }, parameters: [param("cardId")], result: resultSrc },
+        "dsh-purge-yg/cardSource":     { service: "dsh-purge-yg", invocation: { kind: "direct" }, parameters: [param("url")], result: resultSrc },
         "dsh-purge-yg/candidates":     { service: "dsh-purge-yg", invocation: { kind: "direct" }, parameters: [param("force")], result: resultSrc },
         "dsh-purge-yg/importLocalCard":{ service: "dsh-purge-yg", invocation: { kind: "direct" }, parameters: [param("path")], result: resultSrc },
         "dsh-purge-yg/forceUpdate":    { service: "dsh-purge-yg", invocation: { kind: "direct" }, parameters: [], result: resultSrc },
@@ -268,6 +269,7 @@ window.__ModuleLoader__.load({
         candImportPath: "从路径导入", candImporting: "导入中…", candRefresh: "刷新",        libTitle: "角色卡库", libIntro: "来自 dsh-character-cards（CC0 公有领域）。直连 GitHub 不通时自动走加速网址。",
         libRefresh: "刷新", libLoading: "加载中…", libEmpty: "卡库为空", libImport: "导入", libImporting: "导入中…",
         libVia: "来源", libCount: "共", libSearch: "搜名字或标签…",
+        srcTitle: "自定义卡源", srcHint: "填一个返回 {\"cards\":[...]} 的 index.json 地址，可接入第三方大库。", srcSave: "保存", srcClear: "清除", srcSaved: "已保存", srcPlaceholder: "https://example.com/index.json",
       },
       en: {
         nav: "Purge YG",
@@ -327,6 +329,7 @@ window.__ModuleLoader__.load({
         candImportPath: "Import from path", candImporting: "Importing\u2026", candRefresh: "Refresh",        libTitle: "Card library", libIntro: "From dsh-character-cards (CC0 public domain). Falls back to GitHub accelerators when direct access fails.",
         libRefresh: "Refresh", libLoading: "Loading\u2026", libEmpty: "Library is empty", libImport: "Import", libImporting: "Importing\u2026",
         libVia: "via", libCount: "total", libSearch: "Search name or tag\u2026",
+        srcTitle: "Custom card source", srcHint: "Point to an index.json returning {\"cards\":[...]} to plug in third-party libraries.", srcSave: "Save", srcClear: "Clear", srcSaved: "Saved", srcPlaceholder: "https://example.com/index.json",
       },
     };
     //#endregion
@@ -373,6 +376,8 @@ window.__ModuleLoader__.load({
       const [libQuery, setLibQuery] = react.useState("");
       const [libBusy, setLibBusy] = react.useState(null);
       const [libMsg, setLibMsg] = react.useState(null);
+      const [srcUrl, setSrcUrl] = react.useState("");
+      const [srcMsg, setSrcMsg] = react.useState(null);
       const [candidates, setCandidates] = react.useState(null);
       const [candQuery, setCandQuery] = react.useState("");
       const [candBusy, setCandBusy] = react.useState(null);
@@ -592,6 +597,19 @@ window.__ModuleLoader__.load({
           setCandMsg({ kind: "err", text: String(e.message ?? e) });
         } finally {
           setCandBusy(null);
+        }
+      };
+
+      const saveCardSource = async (url) => {
+        setSrcMsg(null);
+        try {
+          const r = await rpc(api, "cardSource", url);
+          if (r?.success === false) throw new Error(r.message ?? "保存失败");
+          setSrcMsg({ kind: "ok", text: r.message ?? t("srcSaved") });
+          await refreshLibrary(true);
+          await refreshCandidates(true);
+        } catch (e) {
+          setSrcMsg({ kind: "err", text: String(e.message ?? e) });
         }
       };
 
@@ -837,6 +855,21 @@ window.__ModuleLoader__.load({
             ] }),
           ] });
         })(),
+
+        // ── 自定义卡源 ──
+        react_jsx_runtime.jsx("h3", { className: styles.sectionTitle, children: t("srcTitle") }),
+        react_jsx_runtime.jsx("p", { children: t("srcHint") }),
+        react_jsx_runtime.jsxs("div", { className: styles.candPathRow, children: [
+          react_jsx_runtime.jsx("input", {
+            className: styles.input,
+            placeholder: t("srcPlaceholder"),
+            value: srcUrl,
+            onChange: (e) => setSrcUrl(e.target.value),
+          }),
+          react_jsx_runtime.jsx("button", { className: styles.btnSm + " " + styles.btnPrimarySm, onClick: () => saveCardSource(srcUrl), children: t("srcSave") }),
+          react_jsx_runtime.jsx("button", { className: styles.btnSm, onClick: () => saveCardSource(""), children: t("srcClear") }),
+        ] }),
+        srcMsg && react_jsx_runtime.jsx("div", { className: srcMsg.kind === "ok" ? styles.okMsg : styles.error, children: srcMsg.text }),
 
         // ── 角色卡库 ──
         react_jsx_runtime.jsxs("div", { className: styles.sectionHeader, children: [

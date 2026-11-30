@@ -40,6 +40,25 @@ const personaIndex = () => join(personaDir(), "index.json");
 /** 角色卡仓库：原创 CC0 合集。 */
 const CARD_REPO = "cswfwm/dsh-character-cards";
 const CARD_INDEX_RAW = `https://raw.githubusercontent.com/${CARD_REPO}/main/index.json`;
+
+/**
+ * 内置卡源。每个源给出 index 地址；index 格式同本仓库（{cards:[{id,name,tags,description,file,raw}]}）。
+ * 第三方源可能失效或改了结构——拉不到就静默跳过，不影响自家卡库。
+ */
+const CARD_SOURCES = () => [
+  { id: "yg", name: "YG 官方", index: CARD_INDEX_RAW, official: true },
+  { id: "custom", name: "自定义", index: userCardSource(), official: false },
+];
+
+/** 用户自定义卡源（写在 ~/.dsh/purge-yg-card-source.txt，一行 URL）。 */
+const userCardSource = () => {
+  try {
+    const f = join(home(), "purge-yg-card-source.txt");
+    if (!existsSync(f)) return null;
+    const v = readFileSync(f, "utf8").split("\n")[0].trim();
+    return /^https?:\/\//.test(v) ? v : null;
+  } catch { return null; }
+};
 /** 加速前缀：直连不通时逐个试。 */
 const CARD_PROXIES = [
   "https://ghfast.top/",
@@ -237,6 +256,60 @@ async function fetchWithProxies(url, options = {}) {
 
 /** 拉角色卡仓库索引。直连不通会自动走加速器；全失败读本地缓存。 */
 async function fetchCardIndex() {
+  // 多源聚合：每个源独立拉，失败的跳过
+  const sources = CARD_SOURCES().filter((x) => x.index !== null);
+  const merged = [];
+  let via = null;
+  const failures = [];
+  for (const src of sources) {
+    const result = await fetchWithProxies(src.index, { headers: { Accept: "application/json" } });
+    if (!result.ok) { failures.push({ id: src.id, name: src.name, errors: result.errors }); continue; }
+    try {
+      const data = await result.response.json();
+      const cards = Array.isArray(data?.cards) ? data.cards : [];
+      for (const c of cards) {
+        merged.push({
+          ...c,
+          sourceId: src.id,
+          sourceName: src.name,
+          id: `${src.id}:${c.id}`,
+          rawId: c.id,
+          official: src.official === true,
+        });
+      }
+      if (cards.length > 0 && via === null) via = `${src.name}(${result.via})`;
+    } catch { failures.push({ id: src.id, name: src.name, errors: ["index 解析失败"] }); }
+  }
+  if (merged.length > 0) {
+    // 按 name+description 指纹去重：同一张卡被多个源收录时只留一份（官方源优先）
+    const seen = new Map();
+    merged.sort((a, b) => Number(b.official) - Number(a.official));
+    for (const c of merged) {
+      const fp = `${String(c.name ?? "").trim()}|${String(c.description ?? "").slice(0, 60)}`;
+      if (!seen.has(fp)) seen.set(fp, c);
+    }
+    const deduped = [...seen.values()];
+    if (deduped.length !== merged.length) {
+      merged.length = 0;
+      merged.push(...deduped);
+    }
+    try {
+      mkdirSync(dirname(CARD_CACHE()), { recursive: true });
+      writeFileSync(CARD_CACHE(), JSON.stringify({ fetchedAt: new Date().toISOString(), via, data: { cards: merged } }, null, 2), "utf8");
+    } catch { }
+    return { source: via, cards: merged, license: null, count: merged.length, cached: false, failures };
+  }
+  // 全部失败 → 读缓存
+  try {
+    if (existsSync(CARD_CACHE())) {
+      const cached = JSON.parse(readFileSync(CARD_CACHE(), "utf8"));
+      const cards = Array.isArray(cached?.data?.cards) ? cached.data.cards : [];
+      if (cards.length > 0) return { source: "cache", cards, license: null, count: cards.length, cached: true, failures };
+    }
+  } catch { }
+  return { source: "none", cards: [], license: null, count: 0, cached: false, failures };
+
+  /* 以下为旧的单源逻辑，已被上方多源聚合取代 */
   const result = await fetchWithProxies(CARD_INDEX_RAW, { headers: { Accept: "application/json" } });
   if (result.ok) {
     try {
@@ -266,7 +339,11 @@ async function fetchCardIndex() {
 /** 从远程仓库下载一张卡并直接入库。 */
 async function importCardFromRepo(cardId) {
   const index = await fetchCardIndex();
-  const entry = index.cards.find((c) => c.id === cardId);
+  // 兼容三种写法：带源前缀的完整 id / 裸 id / 旧的 rawId
+  const want = String(cardId ?? "");
+  const entry = index.cards.find((c) => c.id === want)
+    ?? index.cards.find((c) => c.rawId === want)
+    ?? index.cards.find((c) => String(c.rawId ?? "").toLowerCase() === want.toLowerCase());
   if (entry === void 0) return { success: false, message: `索引中找不到角色卡 ${cardId}` };
   const target = entry.raw ?? `https://raw.githubusercontent.com/${CARD_REPO}/main/${entry.file}`;
   const result = await fetchWithProxies(target);
@@ -1675,6 +1752,32 @@ export class DshPurgeYgService extends TypertRemoteService {
     return result;
   }
 
+  /** 自定义卡源：读取 / 设置 / 清除。 */
+  async cardSource(url) {
+    try {
+      const f = join(home(), "purge-yg-card-source.txt");
+      if (url === void 0) {
+        const cur = userCardSource();
+        return { success: true, url: cur, sources: CARD_SOURCES().map((x) => ({ id: x.id, name: x.name, index: x.index, official: x.official })) };
+      }
+      const v = String(url ?? "").trim();
+      if (v === "") {
+        if (existsSync(f)) rmSync(f, { force: true });
+        this.cardLibraryCache = null;
+        this.candidatesCache = null;
+        return { success: true, message: "已清除自定义卡源", url: null };
+      }
+      if (!/^https?:\/\//.test(v)) return { success: false, message: "必须以 http:// 或 https:// 开头" };
+      mkdirSync(dirname(f), { recursive: true });
+      writeFileSync(f, v + "\n", "utf8");
+      this.cardLibraryCache = null;
+      this.candidatesCache = null;
+      return { success: true, message: `已设置自定义卡源：${v}`, url: v };
+    } catch (error) {
+      return { success: false, message: error instanceof Error ? error.message : String(error) };
+    }
+  }
+
   /** 从仓库下载指定卡并导入。 */
   async importCard(cardId) {
     try {
@@ -2042,7 +2145,7 @@ const BENCH_MARKERS = [
   "status", "releases", "checkUpdate", "doInstall", "update", "rollback", "models", "benchStatus", "runBench",
   "announcements", "personas", "importPersona", "activatePersona", "deletePersona", "setPersonaMode",
   "backups", "createBackup", "restoreBackup", "deleteBackup", "backupPreview", "exportPersona",
-  "cardLibrary", "importCard", "candidates", "importLocalCard",
+  "cardLibrary", "importCard", "cardSource", "candidates", "importLocalCard",
   "forceUpdate",
 ];
 {
