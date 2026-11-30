@@ -1349,6 +1349,7 @@ function checkInstallStatus() {
 	} catch {}
 	const pluginVersion = readPluginVersion();
 	const pluginCommit = readPluginCommit();
+	const currentPrerelease = /-(beta|alpha|rc)/i.test(String(pluginVersion ?? ""));
 	return {
 		installed,
 		version: pluginVersion,
@@ -1357,6 +1358,7 @@ function checkInstallStatus() {
 		patchCommit,
 		pluginVersion,
 		pluginCommit,
+		currentPrerelease,
 		promptInjectLinked,
 		refusalScrubInstalled,
 		pojaInstalled,
@@ -1522,6 +1524,12 @@ async function fetchAllReleases() {
 	return response.json();
 }
 /** 版本号白名单：只允许 git tag 合法字符，杜绝命令注入。 */
+/** 统一成 v 前缀，便于和 tag 比较。 */
+function normalizeTag(v) {
+	const t = String(v ?? "").trim();
+	if (t === "") return "";
+	return /^v/i.test(t) ? t : `v${t}`;
+}
 function isValidTag(tag) {
 	return typeof tag === "string" && /^[A-Za-z0-9._\-]{1,64}$/.test(tag);
 }
@@ -1677,16 +1685,23 @@ var DshPurgeYgService = class extends TypertRemoteService {
 	}
 	async checkUpdate() {
 		try {
-			const latest = await fetchGitHubAPI("/releases/latest", this.config.githubToken);
-			this.releasesCache = [latest, ...(this.releasesCache ?? []).filter((r) => r.tag_name !== latest.tag_name)];
+			const releases = await fetchAllReleases();
+			if (!Array.isArray(releases) || releases.length === 0) return {
+				hasUpdate: false,
+				latestVersion: null
+			};
+			this.releasesCache = releases;
+			const latest = [...releases].sort((a, b) => compareSemver(b.tag_name, a.tag_name))[0];
 			const s = checkInstallStatus();
 			s.latestVersion = latest.tag_name;
-			s.updateAvailable = s.pluginVersion !== null && s.pluginVersion !== latest.tag_name;
+			s.latestPrerelease = latest.prerelease === true || /-(beta|alpha|rc)/i.test(String(latest.tag_name));
+			s.updateAvailable = s.pluginVersion !== null && compareSemver(latest.tag_name, normalizeTag(s.pluginVersion)) > 0;
 			s.lastCheck = (/* @__PURE__ */ new Date()).toISOString();
 			this.statusCache = s;
 			return {
 				hasUpdate: s.updateAvailable,
-				latestVersion: latest.tag_name
+				latestVersion: latest.tag_name,
+				latestPrerelease: s.latestPrerelease
 			};
 		} catch {
 			return {
