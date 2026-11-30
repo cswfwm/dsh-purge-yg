@@ -1276,6 +1276,7 @@ function checkInstallStatus() {
     installDirExists: existsSync(installDir()),
     lastCheck: null,
     latestVersion: null,
+    latestPrerelease: false,
     updateAvailable: false,
   };
 }
@@ -1545,7 +1546,9 @@ export class DshPurgeYgService extends TypertRemoteService {
     if (this.releasesCache?.length) {
       const latest = this.releasesCache[0];
       this.statusCache.latestVersion = latest.tag_name;
-      this.statusCache.updateAvailable = this.statusCache.pluginVersion !== null && this.statusCache.pluginVersion !== latest.tag_name;
+      this.statusCache.latestPrerelease = latest.prerelease === true || /-(beta|alpha|rc)/i.test(String(latest.tag_name));
+      this.statusCache.updateAvailable = this.statusCache.pluginVersion !== null
+        && compareSemver(normalizeTag(latest.tag_name), normalizeTag(this.statusCache.pluginVersion)) > 0;
       this.statusCache.lastCheck = new Date().toISOString();
     }
     return this.statusCache;
