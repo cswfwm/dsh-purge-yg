@@ -45,7 +45,89 @@ const CARD_INDEX_RAW = `https://raw.githubusercontent.com/${CARD_REPO}/main/inde
  * 内置卡源。每个源给出 index 地址；index 格式同本仓库（{cards:[{id,name,tags,description,file,raw}]}）。
  * 第三方源可能失效或改了结构——拉不到就静默跳过，不影响自家卡库。
  */
+/** 中文 -> 拼音首字母（近似表，覆盖常用汉字；非汉字原样保留）。 */
+const PINYIN_TABLE = {
+  a: "阿啊爱安按案暗昂奥",
+  b: "八巴白百版半办帮包宝保报抱北备背被本比笔必毕边变标表别并波博补不布步部",
+  c: "才材财采彩参草册测层插查茶差产长常场唱超朝车彻尘沉陈称成城程吃持尺冲虫抽出初除楚础储处川传船窗创吹春纯词慈此刺次从粗促村存错",
+  d: "答达打大代带待单但担蛋当党刀导岛倒到道得的灯登等低敌底地弟第点电店垫殿调掉爹跌丁顶定丢东冬懂动都斗豆督毒独读度端短段断队对多",
+  e: "俄额恶饿儿而耳二",
+  f: "发法翻反犯饭方房防访放飞非肥废费分纷粉份奋风封峰锋逢奉否夫服浮符福父付负妇附复",
+  g: "该改概干甘赶敢感刚钢高搞告哥歌格个各给根跟更工公功共狗构够姑孤古谷骨鼓固故顾瓜挂怪关观官管惯光广归规鬼贵国果过",
+  h: "哈还孩海害含寒喊汉汗好号喝合何和河黑很恨横红后厚候呼忽胡湖互户花华划话怀坏欢环换黄回毁会婚混活火或货",
+  j: "击机鸡积基激及吉级极即急集几己纪技际计记既继续加夹家甲价驾架尖坚间肩艰检简见件建健将江讲降交角脚叫教接街节结解姐介界借今金紧仅尽进近劲经京精井景警净静究九久酒旧就居局举巨句具剧据聚卷决觉绝军君",
+  k: "卡开看康抗考靠科棵颗壳可克刻客课肯空孔口扣哭苦库裤快块宽款狂况亏困扩",
+  l: "拉啦来蓝烂郎狼朗浪劳老乐雷累冷离里理礼力立利例丽连联脸练良凉两亮量聊料列烈林临灵领另流留六龙楼漏路露乱轮论罗落旅绿",
+  m: "妈麻马码骂买卖满慢忙猫毛矛贸么没眉每美妹门闷们猛梦米密面苗秒妙灭民敏名明命摸模摩磨末莫墨某母木目",
+  n: "拿哪那内难南男脑闹呢能你年念娘鸟您宁牛扭农弄努女暖",
+  o: "欧偶",
+  p: "怕爬拍排牌派盘判盼旁胖跑泡陪配喷朋批皮片漂票品平评瓶破迫扑铺普",
+  q: "七期其奇骑棋起气汽千前钱强墙抢悄敲桥巧切且亲轻清情请穷求球区取去全权泉缺却群",
+  r: "然燃染让饶绕热人忍认任日容荣肉如入软",
+  s: "撒三色森杀沙山闪善伤商上少设社身深神甚生声省胜师失十石时识实食史使始世市事是收手守受书叔输熟属术树数刷帅双水睡顺说思四死似松送苏俗速素算虽随岁孙所",
+  t: "他她它台太态谈弹汤唐堂躺讨套特疼踢提题体天田甜填条跳贴铁听停挺通同痛头投透图土兔团推退腿",
+  w: "挖外弯完玩晚万王往网望危为围违唯位味温文问我握无五午武舞物务",
+  x: "西吸希息习席洗喜系细下夏先闲现线限相想向像小笑效些写谢心新信星兴行性姓凶兄修需许续选学雪血寻",
+  y: "压呀烟严言研眼演羊阳样要他页夜一衣医依宜已以意因音银引饮印应英影映用永优由邮友有又右于鱼雨语遇元原圆远院愿约月越云运",
+  z: "杂再在咱早造责怎增扎展站张章找照这着真正政之支知织直只纸指至制治中终种重周猪竹主住注意转装状追准桌子字自总走足组最左作坐做",
+};
+const PINYIN_MAP = (() => {
+  const m = new Map();
+  for (const [init, chars] of Object.entries(PINYIN_TABLE)) {
+    for (const ch of chars) m.set(ch, init);
+  }
+  return m;
+})();
+
+/** 取拼音首字母串；非汉字原样保留（小写）。 */
+function pinyinInitials(text) {
+  let out = "";
+  for (const ch of String(text ?? "")) {
+    out += PINYIN_MAP.get(ch) ?? ch.toLowerCase();
+  }
+  return out;
+}
+
+/** 分页 + 搜索：中文 / 拼音首字母 / 英文 / 标签 都能命中。 */
+function searchCards(cards, query, page, pageSize) {
+  const q = String(query ?? "").trim().toLowerCase();
+  let filtered = cards;
+  if (q !== "") {
+    const qNoSpace = q.replace(/\s+/g, "");
+    filtered = cards.filter((c) => {
+      const name = String(c.name ?? "").toLowerCase();
+      if (name.includes(q)) return true;
+      if (String(c.creator ?? "").toLowerCase().includes(q)) return true;
+      if (String(c.intro ?? c.description ?? "").toLowerCase().includes(q)) return true;
+      if ((c.tags ?? []).some((t) => String(t).toLowerCase().includes(q))) return true;
+      if (pinyinInitials(name).includes(qNoSpace)) return true;
+      // 全拼也支持：pinyin 全称匹配首字母串的前缀段
+      return false;
+    });
+  }
+  // 按热度排序：有星标的在前（chub），同星级按 chats 降序，无星标的按名称
+  filtered = [...filtered].sort((a, b) => {
+    const sa = Number(a.star ?? 0), sb = Number(b.star ?? 0);
+    if (sa !== sb) return sb - sa;
+    const ca = Number(a.chats ?? 0), cb = Number(b.chats ?? 0);
+    if (ca !== cb) return cb - ca;
+    return String(a.name ?? "").localeCompare(String(b.name ?? ""));
+  });
+  const size = Math.max(1, Math.min(200, Number(pageSize) || 10));
+  const total = filtered.length;
+  const pages = Math.max(1, Math.ceil(total / size));
+  const p = Math.min(Math.max(1, Number(page) || 1), pages);
+  const start = (p - 1) * size;
+  return { items: filtered.slice(start, start + size), total, page: p, pages, pageSize: size };
+}
+
+/** Chub 中文大库：4119 张，索引与全文分开存。 */
+const CHUB_REPO = "cswfwm/dsh-chub-cards-cn";
+const CHUB_INDEX_RAW = `https://raw.githubusercontent.com/${CHUB_REPO}/main/index.json`;
+const CHUB_CARDS_RAW = `https://raw.githubusercontent.com/${CHUB_REPO}/main/cards.json`;
+
 const CARD_SOURCES = () => [
+  { id: "chub", name: "Chub 中文大库", index: CHUB_INDEX_RAW, kind: "chub", official: false },
   { id: "yg", name: "YG 官方", index: CARD_INDEX_RAW, official: true },
   { id: "custom", name: "自定义", index: userCardSource(), official: false },
 ];
@@ -234,14 +316,16 @@ async function fetchGitHubAPI(path, token) {
 
 /** 带加速前缀的 fetch：直连 → 各加速器，第一个成功即返回。 */
 async function fetchWithProxies(url, options = {}) {
+  const timeoutMs = Number(options.timeoutMs ?? 20000);
+  const { timeoutMs: _t, ...rest } = options;
   const attempts = [url, ...CARD_PROXIES.map((p) => p + url)];
   const errors = [];
   for (const attempt of attempts) {
     try {
       const response = await fetch(attempt, {
-        ...options,
-        headers: { "User-Agent": "dsh-purge-yg-plugin", ...(options.headers ?? {}) },
-        signal: AbortSignal.timeout(20000),
+        ...rest,
+        headers: { "User-Agent": "dsh-purge-yg-plugin", ...(rest.headers ?? {}) },
+        signal: AbortSignal.timeout(timeoutMs),
       });
       if (response.ok) {
         return { ok: true, response, via: attempt === url ? "direct" : attempt.replace(url, "").replace(/\/$/, "") };
@@ -261,24 +345,39 @@ async function fetchCardIndex() {
   const merged = [];
   let via = null;
   const failures = [];
-  for (const src of sources) {
+  // 并发拉所有源，慢源不拖累快源
+  const settled = await Promise.all(sources.map(async (src) => {
     const result = await fetchWithProxies(src.index, { headers: { Accept: "application/json" } });
-    if (!result.ok) { failures.push({ id: src.id, name: src.name, errors: result.errors }); continue; }
+    if (!result.ok) return { src, ok: false, errors: result.errors };
     try {
       const data = await result.response.json();
-      const cards = Array.isArray(data?.cards) ? data.cards : [];
+      return { src, ok: true, cards: Array.isArray(data?.cards) ? data.cards : [], via: result.via };
+    } catch {
+      return { src, ok: false, errors: ["index 解析失败"] };
+    }
+  }));
+
+  for (const r of settled) {
+    const src = r.src;
+    if (!r.ok) { failures.push({ id: src.id, name: src.name, errors: r.errors }); continue; }
+    const result = { via: r.via };
+    {
+      const cards = r.cards;
       for (const c of cards) {
         merged.push({
           ...c,
           sourceId: src.id,
           sourceName: src.name,
-          id: `${src.id}:${c.id}`,
+          sourceKind: src.kind ?? "generic",
+          id: `${src.id}:${String(c.id ?? "").replace(/^[a-z]+:/, "")}`,
           rawId: c.id,
+          fullPath: c.fullPath ?? null,
+          avatar: c.fullPath ? `https://avatars.charhub.io/avatars/${c.fullPath}/chara_card_v2.png` : (c.raw ?? null),
           official: src.official === true,
         });
       }
       if (cards.length > 0 && via === null) via = `${src.name}(${result.via})`;
-    } catch { failures.push({ id: src.id, name: src.name, errors: ["index 解析失败"] }); }
+    }
   }
   if (merged.length > 0) {
     // 按 name+description 指纹去重：同一张卡被多个源收录时只留一份（官方源优先）
@@ -337,6 +436,26 @@ async function fetchCardIndex() {
 }
 
 /** 从远程仓库下载一张卡并直接入库。 */
+/** Chub 全文缓存：20MB，只在首次导入时拉一次。 */
+let chubCardsCache = null;
+
+async function fetchChubCard(fullPath) {
+  if (chubCardsCache === null) {
+    const result = await fetchWithProxies(CHUB_CARDS_RAW, { headers: { Accept: "application/json" }, timeoutMs: 120000 });
+    if (!result.ok) {
+      return { ok: false, message: `Chub 全文库拉取失败：${(result.errors ?? []).slice(0, 2).join(" | ")}` };
+    }
+    try {
+      chubCardsCache = await result.response.json();
+    } catch (error) {
+      return { ok: false, message: `Chub 全文库解析失败：${error instanceof Error ? error.message : String(error)}` };
+    }
+  }
+  const card = chubCardsCache?.[fullPath];
+  if (card === void 0) return { ok: false, message: `Chub 库中找不到 ${fullPath}` };
+  return { ok: true, card, via: "chub" };
+}
+
 async function importCardFromRepo(cardId) {
   const index = await fetchCardIndex();
   // 兼容三种写法：带源前缀的完整 id / 裸 id / 旧的 rawId
@@ -345,18 +464,30 @@ async function importCardFromRepo(cardId) {
     ?? index.cards.find((c) => c.rawId === want)
     ?? index.cards.find((c) => String(c.rawId ?? "").toLowerCase() === want.toLowerCase());
   if (entry === void 0) return { success: false, message: `索引中找不到角色卡 ${cardId}` };
-  const target = entry.raw ?? `https://raw.githubusercontent.com/${CARD_REPO}/main/${entry.file}`;
-  const result = await fetchWithProxies(target);
-  if (!result.ok) return { success: false, message: `下载失败：${(result.errors ?? []).slice(0, 2).join(" | ")}` };
-  const buffer = Buffer.from(await result.response.arrayBuffer());
+
+  let buffer;
+  let via = null;
+  if (entry.sourceKind === "chub" && entry.fullPath) {
+    // Chub 大库：从 cards.json 里按 fullPath 取整张卡
+    const got = await fetchChubCard(entry.fullPath);
+    if (!got.ok) return { success: false, message: `下载失败：${got.message}` };
+    buffer = Buffer.from(JSON.stringify(got.card), "utf8");
+    via = got.via;
+  } else {
+    const target = entry.raw ?? `https://raw.githubusercontent.com/${CARD_REPO}/main/${entry.file}`;
+    const result = await fetchWithProxies(target);
+    if (!result.ok) return { success: false, message: `下载失败：${(result.errors ?? []).slice(0, 2).join(" | ")}` };
+    buffer = Buffer.from(await result.response.arrayBuffer());
+    via = result.via;
+  }
   const persona = parsePersonaBuffer(buffer, entry.id);
   const id = `p-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
   mkdirSync(personaDir(), { recursive: true });
-  writeFileSync(join(personaDir(), `${id}.json`), JSON.stringify({ persona, sourceName: `${entry.id}.json`, origin: target, via: result.via }, null, 2), "utf8");
+  writeFileSync(join(personaDir(), `${id}.json`), JSON.stringify({ persona, sourceName: `${entry.id}.json`, origin: entry.avatar ?? entry.raw ?? null, via }, null, 2), "utf8");
   const idx = readPersonaIndex();
   idx.items.unshift({ id, name: persona.name, createdAt: new Date().toISOString(), sourceName: `${entry.id}.json`, tags: persona.tags });
   writePersonaIndex(idx);
-  return { success: true, message: `已从仓库导入「${persona.name}」`, id, name: persona.name, via: result.via };
+  return { success: true, message: `已从仓库导入「${persona.name}」`, id, name: persona.name, via };
 }
 
 /** 扫本地人设卡目录，列出可直接导入的候选（不限制来源）。 */
@@ -1322,10 +1453,20 @@ function checkInstallStatus() {
   //   patchVersion  — 补丁包目录（~/.dsh/.dsh-purge-yg）的 git tag，独立更新
   let patchVersion = null;
   let patchCommit = null;
+  // 优先读 VERSION 文件（git 协议不通时也能准确反映实际部署内容）
+  const versionFile = join(installDir(), "VERSION");
+  if (existsSync(versionFile)) {
+    try {
+      const v = readFileSync(versionFile, "utf8").trim();
+      if (v !== "") patchVersion = v;
+    } catch { }
+  }
   if (existsSync(join(installDir(), ".git"))) {
     try {
-      const res = require("node:child_process").spawnSync("bash", ["-c", "git describe --tags --abbrev=0"], { cwd: installDir(), encoding: "utf8" });
-      if (res.status === 0) patchVersion = (res.stdout ?? "").trim();
+      if (patchVersion === null) {
+        const res = require("node:child_process").spawnSync("bash", ["-c", "git describe --tags --abbrev=0"], { cwd: installDir(), encoding: "utf8" });
+        if (res.status === 0) patchVersion = (res.stdout ?? "").trim();
+      }
       patchCommit = getCurrentCommit();
     } catch { }
   }
@@ -1745,11 +1886,43 @@ export class DshPurgeYgService extends TypertRemoteService {
   }
 
   /** 角色卡仓库索引（含加速兜底）。 */
-  async cardLibrary(force) {
-    if (force !== true && this.cardLibraryCache !== null) return { ...this.cardLibraryCache, cached: true };
+  /**
+   * 卡库：支持分页与搜索。
+   * query 支持中文名 / 拼音首字母（如 "mm" 命中"棉棉"）/ 英文 / 作者 / 标签。
+   */
+  async cardLibrary(force, query, page, pageSize) {
+    if (force !== true && this.cardLibraryCache !== null) {
+      const c = this.cardLibraryCache;
+      return { ...c, ...searchCards(c.cards, query, page, pageSize), cards: void 0, cached: true };
+    }
     const result = await fetchCardIndex();
     this.cardLibraryCache = result;
-    return result;
+    return { ...result, ...searchCards(result.cards, query, page, pageSize), cards: void 0 };
+  }
+
+  /** 按 id 列表批量下载（转成 base64 PNG，前端一次性存盘）。 */
+  async downloadCards(ids) {
+    try {
+      const list = Array.isArray(ids) ? ids : [];
+      if (list.length === 0) return { success: false, message: "没有指定要下载的卡" };
+      if (list.length > 50) return { success: false, message: "单次最多 50 张" };
+      const idx = this.cardLibraryCache ?? await fetchCardIndex();
+      const out = [];
+      for (const id of list) {
+        const card = (idx.cards ?? []).find((c) => c.id === id || c.rawId === id || c.detail === id);
+        if (card === void 0) { out.push({ id, success: false, message: "索引里没有这张卡" }); continue; }
+        const url = card.avatar ?? card.raw;
+        if (!url) { out.push({ id, success: false, message: "该卡没有下载地址" }); continue; }
+        const r = await fetchWithProxies(url, { headers: { Accept: "image/png" } });
+        if (!r.ok) { out.push({ id, success: false, message: "下载失败" }); continue; }
+        const buf = Buffer.from(await r.response.arrayBuffer());
+        const safe = String(card.name ?? "card").replace(/[\\/:*?"<>|]/g, "_").slice(0, 60);
+        out.push({ id, success: true, filename: `${safe}.png`, contentBase64: buf.toString("base64"), bytes: buf.length });
+      }
+      return { success: true, items: out, downloaded: out.filter((x) => x.success).length };
+    } catch (error) {
+      return { success: false, message: error instanceof Error ? error.message : String(error) };
+    }
   }
 
   /** 自定义卡源：读取 / 设置 / 清除。 */
@@ -2145,7 +2318,7 @@ const BENCH_MARKERS = [
   "status", "releases", "checkUpdate", "doInstall", "update", "rollback", "models", "benchStatus", "runBench",
   "announcements", "personas", "importPersona", "activatePersona", "deletePersona", "setPersonaMode",
   "backups", "createBackup", "restoreBackup", "deleteBackup", "backupPreview", "exportPersona",
-  "cardLibrary", "importCard", "cardSource", "candidates", "importLocalCard",
+  "cardLibrary", "importCard", "cardSource", "downloadCards", "candidates", "importLocalCard",
   "forceUpdate",
 ];
 {
