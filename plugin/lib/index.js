@@ -336,7 +336,32 @@ async function fetchWithProxies(url, options = {}) {
 	};
 }
 /** 拉角色卡仓库索引。直连不通会自动走加速器；全失败读本地缓存。 */
-async function fetchCardIndex() {
+/** 进程级复用：并发调用只真正拉一次。 */
+let cardIndexInflight = null;
+let cardIndexResult = null;
+let cardIndexAt = 0;
+const CARD_INDEX_TTL = 6e5;
+async function fetchCardIndex(onCache) {
+	if (cardIndexResult !== null && Date.now() - cardIndexAt < CARD_INDEX_TTL) {
+		if (typeof onCache === "function") onCache(cardIndexResult);
+		return cardIndexResult;
+	}
+	if (cardIndexInflight !== null) return cardIndexInflight;
+	cardIndexInflight = (async () => {
+		try {
+			const r = await fetchCardIndexInner();
+			if (Array.isArray(r?.cards) && r.cards.length > 0) {
+				cardIndexResult = r;
+				cardIndexAt = Date.now();
+			}
+			return r;
+		} finally {
+			cardIndexInflight = null;
+		}
+	})();
+	return cardIndexInflight;
+}
+async function fetchCardIndexInner() {
 	const sources = CARD_SOURCES().filter((x) => x.index !== null);
 	const merged = [];
 	let via = null;
@@ -556,8 +581,8 @@ function scanLocalCards() {
 	return out;
 }
 /** 候选列表 = 仓库可拉 + 本地已装，两拨分开给。 */
-async function buildCandidates() {
-	const remote = await fetchCardIndex();
+async function buildCandidates(shared = null) {
+	const remote = shared ?? await fetchCardIndex();
 	const remoteCards = remote.cards.map((c) => ({
 		id: `repo:${c.id}`,
 		rawId: c.id,
@@ -1986,7 +2011,7 @@ var DshPurgeYgService = class extends TypertRemoteService {
 				...this.candidatesCache,
 				cached: true
 			};
-			const result = await buildCandidates();
+			const result = await buildCandidates(this.cardLibraryCache ?? null);
 			this.candidatesCache = result;
 			return result;
 		} catch (error) {
@@ -2075,6 +2100,7 @@ var DshPurgeYgService = class extends TypertRemoteService {
 		}
 		const result = await fetchCardIndex();
 		this.cardLibraryCache = result;
+		this.candidatesCache = null;
 		return {
 			...result,
 			...searchCards(result.cards, query, page, pageSize),

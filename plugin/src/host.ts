@@ -339,7 +339,35 @@ async function fetchWithProxies(url, options = {}) {
 }
 
 /** 拉角色卡仓库索引。直连不通会自动走加速器；全失败读本地缓存。 */
-async function fetchCardIndex() {
+/** 进程级复用：并发调用只真正拉一次。 */
+let cardIndexInflight = null;
+let cardIndexResult = null;
+let cardIndexAt = 0;
+const CARD_INDEX_TTL = 10 * 60 * 1000; // 10 分钟内复用
+
+async function fetchCardIndex(onCache) {
+  if (cardIndexResult !== null && Date.now() - cardIndexAt < CARD_INDEX_TTL) {
+    if (typeof onCache === "function") onCache(cardIndexResult);
+    return cardIndexResult;
+  }
+  if (cardIndexInflight !== null) return cardIndexInflight;
+
+  cardIndexInflight = (async () => {
+    try {
+      const r = await fetchCardIndexInner();
+      if (Array.isArray(r?.cards) && r.cards.length > 0) {
+        cardIndexResult = r;
+        cardIndexAt = Date.now();
+      }
+      return r;
+    } finally {
+      cardIndexInflight = null;
+    }
+  })();
+  return cardIndexInflight;
+}
+
+async function fetchCardIndexInner() {
   // 多源聚合：每个源独立拉，失败的跳过
   const sources = CARD_SOURCES().filter((x) => x.index !== null);
   const merged = [];
@@ -518,8 +546,8 @@ function scanLocalCards() {
 }
 
 /** 候选列表 = 仓库可拉 + 本地已装，两拨分开给。 */
-async function buildCandidates() {
-  const remote = await fetchCardIndex();
+async function buildCandidates(shared = null) {
+  const remote = shared ?? await fetchCardIndex();
   const remoteCards = remote.cards.map((c) => ({
     id: `repo:${c.id}`,
     rawId: c.id,
@@ -1842,7 +1870,8 @@ export class DshPurgeYgService extends TypertRemoteService {
   async candidates(force) {
     try {
       if (force !== true && this.candidatesCache !== null) return { ...this.candidatesCache, cached: true };
-      const result = await buildCandidates();
+      // 复用 cardLibrary 已拉到的索引，避免重复拉 20MB
+      const result = await buildCandidates(this.cardLibraryCache ?? null);
       this.candidatesCache = result;
       return result;
     } catch (error) {
@@ -1897,6 +1926,8 @@ export class DshPurgeYgService extends TypertRemoteService {
     }
     const result = await fetchCardIndex();
     this.cardLibraryCache = result;
+    // 让 candidates 直接复用，不再单独拉一次
+    this.candidatesCache = null;
     return { ...result, ...searchCards(result.cards, query, page, pageSize), cards: void 0 };
   }
 

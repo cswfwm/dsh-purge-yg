@@ -444,7 +444,18 @@ window.__ModuleLoader__.load({
         catch { setCandidates({ repo: { items: [], count: 0 }, local: { items: [], count: 0 }, total: 0 }); }
       }, [api]);
 
-      react.useEffect(() => { refreshStatus(); refreshReleases(); refreshAnnouncements(false); refreshPersonas(); refreshBackups(); refreshLibrary(false); refreshCandidates(false); }, [refreshStatus, refreshReleases, refreshAnnouncements, refreshPersonas, refreshBackups, refreshLibrary, refreshCandidates]);
+      // 分批加载：先给首屏关键数据（状态/版本/公告），重活（卡库索引 20MB）延后
+      react.useEffect(() => {
+        let alive = true;
+        // 第 1 批：轻量、立刻可见
+        Promise.all([refreshStatus(), refreshReleases(), refreshAnnouncements(false), refreshPersonas()])
+          .catch(() => {});
+        // 第 2 批：延到首屏渲染完再拉
+        const t1 = setTimeout(() => { if (alive) refreshBackups(); }, 300);
+        // 第 3 批：卡库索引（最重），再等一会儿
+        const t2 = setTimeout(() => { if (alive) { refreshLibrary(false); refreshCandidates(false); } }, 900);
+        return () => { alive = false; clearTimeout(t1); clearTimeout(t2); };
+      }, [refreshStatus, refreshReleases, refreshAnnouncements, refreshPersonas, refreshBackups, refreshLibrary, refreshCandidates]);
 
       // bench running 时轮询进度
       react.useEffect(() => {
@@ -932,7 +943,7 @@ window.__ModuleLoader__.load({
         ] }),
         libMsg && react_jsx_runtime.jsx("div", { className: libMsg.kind === "ok" ? styles.okMsg : styles.error, children: libMsg.text }),
         library === null
-          ? react_jsx_runtime.jsx("div", { className: styles.loading, children: t("libLoading") })
+          ? react_jsx_runtime.jsx("div", { className: styles.loading, children: t("libLoading") })  /* 索引加载中 */
           : (() => {
             const items = library.items ?? [];
             const total = library.total ?? items.length;
