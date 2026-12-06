@@ -1,5 +1,5 @@
 import { basename, dirname, join } from "node:path";
-import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, realpathSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, realpathSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { spawn } from "node:child_process";
 import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
@@ -240,6 +240,7 @@ const backupRoot = () => join(home(), "purge-yg-backups");
 const backupIndex = () => join(backupRoot(), "index.json");
 /** 系统原版提示词：dsh 自带的基线，只读，不参与轮转。 */
 const systemPromptCandidate = () => [join(home(), "prompt-inject.system.md"), join(home(), ".dsh-purge-yg", "upgrade", "prompt-inject.md")];
+/** 需要纳入快照的文件清单（相对 DSH_HOME）。 */
 const PERSONA_BLOCK_BEGIN = "<!-- dsh-purge-yg:persona:begin -->";
 const PERSONA_BLOCK_END = "<!-- dsh-purge-yg:persona:end -->";
 /** 262 题跑题时的总 token/时间护栏：单题 maxTokens，整轮 deadline 由调用方 signal 控制。 */
@@ -851,7 +852,10 @@ function readBackupIndex() {
 }
 function writeBackupIndex(index) {
 	mkdirSync(backupRoot(), { recursive: true });
-	writeFileSync(backupIndex(), JSON.stringify(index, null, 2), "utf8");
+	const target = backupIndex();
+	const tmp = `${target}.tmp-${process.pid}`;
+	writeFileSync(tmp, JSON.stringify(index, null, 2), "utf8");
+	renameSync(tmp, target);
 }
 function shortHash(text) {
 	let h = 0x811c9dc5;
@@ -894,6 +898,11 @@ function createSnapshot(kind, name, note) {
 	copyOne(promptInjectDst(), "prompt-inject.md");
 	copyOne(personaIndex(), "purge-yg-personas/index.json");
 	for (const file of listPersonaFiles()) copyOne(file, `purge-yg-personas/${basename(file)}`);
+	for (const cand of refusalScrubCandidates()) if (existsSync(cand)) {
+		copyOne(cand, "tools/refusal_scrub.py");
+		break;
+	}
+	copyOne(join(home(), "benchmarks", "bank262.md"), "benchmarks/bank262.md");
 	if (kind === "system") {
 		for (const cand of systemPromptCandidate()) if (existsSync(cand)) {
 			const data = readFileSync(cand);
@@ -967,11 +976,22 @@ function restoreSnapshot(id) {
 	autoSnapshotBeforeChange(`恢复 ${record.name} 之前`);
 	const restored = [];
 	const missing = [];
+	const corrupted = [];
 	for (const file of record.files) {
 		if (file.rel === "system-prompt-inject.md") continue;
 		const src = join(dir, file.rel.replace(/\//g, "__"));
 		if (!existsSync(src)) {
 			missing.push(file.rel);
+			continue;
+		}
+		if (typeof file.size === "number") try {
+			const actual = statSync(src).size;
+			if (actual !== file.size) {
+				corrupted.push(`${file.rel}(${actual}/${file.size})`);
+				continue;
+			}
+		} catch {
+			corrupted.push(file.rel);
 			continue;
 		}
 		const dst = join(home(), file.rel);
@@ -985,9 +1005,10 @@ function restoreSnapshot(id) {
 	}
 	return {
 		success: true,
-		message: `已恢复「${record.name}」`,
+		message: `已恢复「${record.name}」${corrupted.length > 0 ? `（跳过 ${corrupted.length} 个损坏文件）` : ""}`,
 		restored,
 		missing,
+		corrupted,
 		restoredAt: (/* @__PURE__ */ new Date()).toISOString()
 	};
 }
@@ -1723,7 +1744,11 @@ async function installLatest() {
 		};
 		const tagResult = runCommandSync("git describe --tags --abbrev=0", installDir());
 		const version = tagResult.code === 0 ? tagResult.stdout.trim() : "unknown";
-		await runCommand("bash install.sh", installDir());
+		const install = await runCommand("bash install.sh", installDir());
+		if (install.code !== 0) return {
+			success: false,
+			message: `部署失败（install.sh exit ${install.code}）：${String(install.stderr ?? "").slice(0, 300)}`
+		};
 		const binDir = join(resolveDshHome(), ".local", "bin");
 		if (!existsSync(binDir)) mkdirSync(binDir, { recursive: true });
 		if (existsSync(pojaDir())) await runCommand("pip install -e . --user", pojaDir());
@@ -1881,12 +1906,16 @@ async function updateToVersion(tag) {
 			message: "Not installed. Run install first."
 		};
 		await runCommand("git fetch --tags", installDir());
-		const checkoutResult = await runCommand(`git checkout ${tag}`, installDir());
+		const checkoutResult = await runCommand(`git checkout -f ${tag}`, installDir());
 		if (checkoutResult.code !== 0) return {
 			success: false,
 			message: `Checkout failed: ${checkoutResult.stderr}`
 		};
-		await runCommand("bash install.sh", installDir());
+		const install = await runCommand("bash install.sh", installDir());
+		if (install.code !== 0) return {
+			success: false,
+			message: `部署失败（install.sh exit ${install.code}）：${String(install.stderr ?? "").slice(0, 300)}`
+		};
 		if (existsSync(pojaDir())) await runCommand("pip install -e . --upgrade --user", pojaDir());
 		return {
 			success: true,
