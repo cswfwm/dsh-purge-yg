@@ -1,6 +1,9 @@
 import { join, dirname, basename } from "node:path";
 import { existsSync, mkdirSync, readFileSync, writeFileSync, rmSync, cpSync, readdirSync } from "node:fs";
 import { spawn } from "node:child_process";
+import { createRequire } from "node:module";
+import { realpathSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 import { Service, Context } from "@deepseek-ai/cordis";
 import z from "@deepseek-ai/schemastery";
 import { TypertRemoteService, Remote } from "@deepseek-ai/dsh-typert-protocol";
@@ -31,17 +34,42 @@ const refusalScrubCandidates = () => [
 const pojaDir = () => join(installDir(), "poja-v2");
 /** 防撤回模块：装在 pi-ai 的 utils 里，patch 两个协议实现。 */
 const piAiDist = () => {
-  // 候选起点：DSH 安装根（最稳）、插件自身、当前进程 cwd
+  // ① 首选 Node 解析器：自动跟随符号链接，直接给出真实安装位置。
+  //    （插件常以软链接挂进 profile，此时 import.meta.url 指向 profile，
+  //     往上回溯永远摸不到真实的 dsh/node_modules —— 这是之前解析失败的原因。）
+  for (const spec of ["@earendil-works/pi-ai/package.json", "@earendil-works/pi-ai"]) {
+    try {
+      const req = createRequire(import.meta.url);
+      const hit = req.resolve(spec);
+      let dir = dirname(hit);
+      for (let i = 0; i < 6; i += 1) {
+        const cand = join(dir, "dist");
+        if (existsSync(join(cand, "utils")) || existsSync(join(cand, "api"))) return cand;
+        const parent = dirname(dir);
+        if (parent === dir) break;
+        dir = parent;
+      }
+    } catch {}
+  }
+
+  // ② 回落：目录回溯。先展开真实路径（realpath），绕过软链接。
   const starts = [];
-  const dshRoot = process.env.DSH_INSTALL_ROOT
-    || join(dirname(dirname(dirname(process.execPath))), "lib", "node_modules", "@deepseek-ai", "dsh");
-  starts.push(dshRoot);
-  try { starts.push(dirname(fileURLToPath(import.meta.url))); } catch {}
+  if (process.env.DSH_INSTALL_ROOT) starts.push(process.env.DSH_INSTALL_ROOT);
+  const execDir = dirname(process.execPath);
+  starts.push(dirname(execDir));   // <root>/bin/dsh → <root>
+  starts.push(execDir);
+  try {
+    const self = realpathSync(fileURLToPath(import.meta.url));
+    starts.push(dirname(self), dirname(dirname(self)));
+  } catch {
+    try { starts.push(dirname(fileURLToPath(import.meta.url))); } catch {}
+  }
   starts.push(process.cwd());
 
   for (const start of starts) {
+    if (!start) continue;
     let dir = start;
-    for (let i = 0; i < 8; i += 1) {
+    for (let i = 0; i < 10; i += 1) {
       const cand = join(dir, "node_modules", "@earendil-works", "pi-ai", "dist");
       if (existsSync(cand)) return cand;
       const parent = dirname(dir);
