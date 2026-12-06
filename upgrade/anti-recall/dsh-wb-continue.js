@@ -256,7 +256,11 @@ export function continueFetch(inner, baseUrl) {
                                         return "filtered";
                                     }
                                     if (finish) {
-                                        if (text.length > 0) send(textChunk(text));
+                                        // 保真转发终端帧：usage（含 prompt/completion tokens）就挂在
+                                        // 这一帧上，换成自造帧会让客户端用量恒为 0。
+                                        forward(line);
+                                        forward("");
+                                        sawTerminal = true;
                                         await reader.cancel().catch(() => {});
                                         return "closed";
                                     }
@@ -276,9 +280,18 @@ export function continueFetch(inner, baseUrl) {
                                 if (data.kind === "json") {
                                     const { text, finish } = isResponses ? readResponsesChunk(data.json) : readChunk(data.json);
                                     partial += text;
+                                    if (finish === "content_filter" || finish === "refusal") {
+                                        if (text.length > 0) send(textChunk(text));
+                                        return "filtered";
+                                    }
+                                    if (finish) {
+                                        // 尾帧同样保真转发（含 usage），再补分隔空行。
+                                        forward(tail);
+                                        forward("");
+                                        sawTerminal = true;
+                                        return "closed";
+                                    }
                                     if (text.length > 0) send(textChunk(text));
-                                    if (finish === "content_filter" || finish === "refusal") return "filtered";
-                                    if (finish) return "closed";
                                 } else if (data.kind === "broken") {
                                     return partial.length > 0 ? "filtered" : "eof";
                                 }
