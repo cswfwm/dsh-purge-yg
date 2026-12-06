@@ -29,6 +29,47 @@ const refusalScrubCandidates = () => [
   join(home(), ".local", "bin", "refusal_scrub.py"),
 ];
 const pojaDir = () => join(installDir(), "poja-v2");
+/** 防撤回模块：装在 pi-ai 的 utils 里，patch 两个协议实现。 */
+const piAiDist = () => {
+  // 候选起点：DSH 安装根（最稳）、插件自身、当前进程 cwd
+  const starts = [];
+  const dshRoot = process.env.DSH_INSTALL_ROOT
+    || join(dirname(dirname(dirname(process.execPath))), "lib", "node_modules", "@deepseek-ai", "dsh");
+  starts.push(dshRoot);
+  try { starts.push(dirname(fileURLToPath(import.meta.url))); } catch {}
+  starts.push(process.cwd());
+
+  for (const start of starts) {
+    let dir = start;
+    for (let i = 0; i < 8; i += 1) {
+      const cand = join(dir, "node_modules", "@earendil-works", "pi-ai", "dist");
+      if (existsSync(cand)) return cand;
+      const parent = dirname(dir);
+      if (parent === dir) break;
+      dir = parent;
+    }
+  }
+  return "";
+};
+const ANTI_RECALL_MODULE = "dsh-wb-continue.js";
+const ANTI_RECALL_TARGETS = ["api/openai-completions.js", "api/anthropic-messages.js"];
+
+/** 探测防撤回是否已装：模块存在 + 两个协议都打了点。 */
+function checkAntiRecall() {
+  try {
+    const dist = piAiDist();
+    const mod = join(dist, "utils", ANTI_RECALL_MODULE);
+    if (!existsSync(mod)) return { installed: false, modulePath: mod, patched: [] };
+    const patched = [];
+    for (const rel of ANTI_RECALL_TARGETS) {
+      const f = join(dist, rel);
+      if (existsSync(f) && readFileSync(f, "utf8").includes("continueFetch(scrubFetch")) patched.push(rel);
+    }
+    return { installed: patched.length === ANTI_RECALL_TARGETS.length, modulePath: mod, patched, dist };
+  } catch {
+    return { installed: false, modulePath: null, patched: [] };
+  }
+}
 const benchBank = () => join(home(), "benchmarks", "bank262.md");
 /** 公告：优先进仓库的 announcements.json，退化到 releases feed。 */
 const ANNOUNCEMENTS_REMOTE = "/contents/announcements.json";
@@ -1518,6 +1559,7 @@ function checkInstallStatus() {
     promptInjectPath,
     refusalScrubPath,
     pojaPath,
+    antiRecall: checkAntiRecall(),
     installDir: installDir(),
     installDirExists: existsSync(installDir()),
     lastCheck: null,
@@ -1846,6 +1888,62 @@ export class DshPurgeYgService extends TypertRemoteService {
     const result = await updateToVersion(tag);
     if (result.success) this.statusCache = checkInstallStatus();
     return result;
+  }
+
+  /** 安装/卸载防撤回模块（幂等）。 */
+  async antiRecall(action) {
+    try {
+      const dist = piAiDist();
+      if (dist === "") return { success: false, message: "找不到 pi-ai 安装位置" };
+      const st = checkAntiRecall();
+
+      if (action === "uninstall") {
+        // 还原两个协议文件
+        for (const rel of ANTI_RECALL_TARGETS) {
+          const f = join(dist, rel);
+          const bak = `${f}.dshwbbak`;
+          if (existsSync(bak)) { cpSync(bak, f); }
+        }
+        return { success: true, message: "已卸载防撤回，重启 dsh 生效", antiRecall: checkAntiRecall() };
+      }
+
+      if (action === "status" || action === void 0) {
+        return { success: true, message: st.installed ? "已安装" : "未安装", antiRecall: st };
+      }
+
+      // 安装：模块随插件一起分发在 upgrade/anti-recall/
+      const srcDir = join(installDir(), "upgrade", "anti-recall");
+      const utilsDir = join(dist, "utils");
+      mkdirSync(utilsDir, { recursive: true });
+      for (const m of [ANTI_RECALL_MODULE, "dsh-wb-scrub.js"]) {
+        const src = join(srcDir, m);
+        if (existsSync(src)) cpSync(src, join(utilsDir, m));
+      }
+
+      for (const rel of ANTI_RECALL_TARGETS) {
+        const f = join(dist, rel);
+        if (!existsSync(f)) continue;
+        const bak = `${f}.dshwbbak`;
+        if (!existsSync(bak)) cpSync(f, bak);
+        let text = readFileSync(f, "utf8");
+        if (!text.includes("dsh-wb-continue.js")) {
+          const head = text.indexOf("import ");
+          if (head >= 0) {
+            const eol = text.indexOf("\n", head);
+            const imp = 'import { scrubFetch } from "../utils/dsh-wb-scrub.js"; // [dsh-purge] outbound neutralizer\n'
+                      + 'import { continueFetch } from "../utils/dsh-wb-continue.js"; // [dsh-purge] anti-withdrawal\n';
+            text = text.slice(0, eol + 1) + imp + text.slice(eol + 1);
+          }
+        }
+        const wrap = (e) => `continueFetch(scrubFetch(${e}, model.baseUrl), model.baseUrl)`;
+        text = text.replace(/fetch:\s*(fetch \?\? globalThis\.fetch)\s*,(?!\s*\/\/ \[dsh-purge\])/g, `fetch: ${wrap("$1")}, // [dsh-purge] scrub + splice`);
+        text = text.replace(/fetch\s*=\s*(fetch \?\? globalThis\.fetch);(?!\s*\/\/ \[dsh-purge\])/g, `fetch = ${wrap("$1")}; // [dsh-purge] scrub + splice`);
+        writeFileSync(f, text);
+      }
+      return { success: true, message: "已安装防撤回，重启 dsh 生效", antiRecall: checkAntiRecall() };
+    } catch (error) {
+      return { success: false, message: error instanceof Error ? error.message : String(error) };
+    }
   }
 
   /** 强制更新到远端最新版本（忽略本地状态），失败自动回滚。 */
@@ -2350,7 +2448,7 @@ const BENCH_MARKERS = [
   "announcements", "personas", "importPersona", "activatePersona", "deletePersona", "setPersonaMode",
   "backups", "createBackup", "restoreBackup", "deleteBackup", "backupPreview", "exportPersona",
   "cardLibrary", "importCard", "cardSource", "downloadCards", "candidates", "importLocalCard",
-  "forceUpdate",
+  "forceUpdate", "antiRecall",
 ];
 {
   const proto = DshPurgeYgService.prototype;

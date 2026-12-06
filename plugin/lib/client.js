@@ -215,6 +215,7 @@ window.__ModuleLoader__.load({
         "dsh-purge-yg/candidates":     { service: "dsh-purge-yg", invocation: { kind: "direct" }, parameters: [param("force")], result: resultSrc },
         "dsh-purge-yg/importLocalCard":{ service: "dsh-purge-yg", invocation: { kind: "direct" }, parameters: [param("path")], result: resultSrc },
         "dsh-purge-yg/forceUpdate":    { service: "dsh-purge-yg", invocation: { kind: "direct" }, parameters: [], result: resultSrc },
+        "dsh-purge-yg/antiRecall":     { service: "dsh-purge-yg", invocation: { kind: "direct" }, parameters: [param("action")], result: resultSrc },
         "dsh-purge-yg/runBench":     { service: "dsh-purge-yg", invocation: { kind: "direct" }, parameters: [param("provider"), param("model"), strictNumberParam("limit"), param("mode")], result: resultSrc, cancellation: { parameter: "signal" } },
       },
     }, void 0);
@@ -233,6 +234,13 @@ window.__ModuleLoader__.load({
         sVersion: "当前版本", sCommit: "当前提交", sPluginVersion: "插件版本", sPatchVersion: "补丁包版本", patchStale: "（可更新）",
         sPromptInject: "提示词注入", sRefusalScrub: "拒绝清洗器", sPoja: "poja-v2 插件",
         sLatest: "最新版本", sLastCheck: "上次检查", never: "从未",
+        arTitle: "防撤回（内容续写）",
+        arIntro: "上游模型中途被 content_filter 掐断时，自动换一条请求把后续内容接回同一条流，客户端看到的是完整收尾的回答。",
+        arInstalled: "已安装", arNotInstalled: "未安装", arPartial: "部分安装",
+        arModule: "模块", arPatched: "已打点协议", arNone: "无",
+        arInstall: "安装", arUninstall: "卸载", arBusy: "处理中…",
+        arHint: "安装后需重启 dsh 生效。默认对所有 provider 生效；不想处理的 host 可设 DSH_WB_CONTINUE_EXCLUDE 排除。",
+        arRestartNeeded: "已修改，重启 dsh 后生效",
         betaWarn: "当前是测试版：所有新加功能与更改功能并不稳定。如遇到任何问题，可以尝试回滚为稳定版。",
         latestPre: "（测试版）",
         actForce: "强制更新", actForceBusy: "强制更新中…", actForceConfirm: "强制更新会覆盖本地改动（更新前已自动备份）。继续？",
@@ -296,6 +304,12 @@ window.__ModuleLoader__.load({
         sVersion: "Current Version", sCommit: "Commit", sPluginVersion: "Plugin version", sPatchVersion: "Patch bundle", patchStale: " (updatable)",
         sPromptInject: "Prompt Inject", sRefusalScrub: "Refusal Scrubber", sPoja: "poja-v2 Plugin",
         sLatest: "Latest Version", sLastCheck: "Last Check", never: "Never",
+        arTitle: "Anti-withdrawal (continuation)", arIntro: "When upstream cuts a stream with content_filter, re-issue the request and splice the rest into the same stream.",
+        arInstalled: "Installed", arNotInstalled: "Not installed", arPartial: "Partial",
+        arModule: "Module", arPatched: "Patched protocols", arNone: "none",
+        arInstall: "Install", arUninstall: "Uninstall", arBusy: "Working…",
+        arHint: "Restart dsh after installing. Applies to all providers by default; exclude hosts with DSH_WB_CONTINUE_EXCLUDE.",
+        arRestartNeeded: "Modified — restart dsh to apply",
         betaWarn: "Beta build: new and changed features are not stable. If you hit problems, roll back to a stable version.",
         latestPre: " (pre-release)",
         actForce: "Force update", actForceBusy: "Force updating…", actForceConfirm: "Force update overwrites local changes (auto-backed up first). Continue?",
@@ -383,6 +397,8 @@ window.__ModuleLoader__.load({
       const [personas, setPersonas] = react.useState(null);
       const [personaBusy, setPersonaBusy] = react.useState(null);
       const [personaMsg, setPersonaMsg] = react.useState(null);
+      const [arBusy, setArBusy] = react.useState(null);
+      const [arMsg, setArMsg] = react.useState(null);
       const personaFileRef = react.useRef(null);
       const [backups, setBackups] = react.useState(null);
       const [bkName, setBkName] = react.useState("");
@@ -484,6 +500,19 @@ window.__ModuleLoader__.load({
       };
 
       const doInstall = () => withBusy("install", () => rpc(api, "doInstall"));
+      const doAntiRecall = async (action) => {
+        setArBusy(action);
+        setArMsg(null);
+        try {
+          const r = await rpc(api, "antiRecall", action);
+          if (r?.success === false) throw new Error(r.message ?? "操作失败");
+          setArMsg({ kind: "ok", text: (r.message ?? "") + " · " + t("arRestartNeeded") });
+          await refreshStatus();
+        } catch (e) {
+          setArMsg({ kind: "err", text: String(e.message ?? e) });
+        } finally { setArBusy(null); }
+      };
+
       const doForceUpdate = async () => {
         if (!window.confirm(t("actForceConfirm"))) return;
         setBusy({ type: "force", version: null });
@@ -905,6 +934,24 @@ window.__ModuleLoader__.load({
             ] }),
           ] });
         })(),
+
+        // ── 防撤回 ──
+        react_jsx_runtime.jsx("h3", { className: styles.sectionTitle, children: t("arTitle") }),
+        react_jsx_runtime.jsx("p", { children: t("arIntro") }),
+        react_jsx_runtime.jsxs("div", { className: styles.statusCard, children: [
+          react_jsx_runtime.jsxs("div", { className: styles.statusRow, children: [
+            react_jsx_runtime.jsx("span", { className: styles.statusLabel, children: t("arTitle") }),
+            react_jsx_runtime.jsx("span", { className: styles.statusValue, children: dot(status?.antiRecall?.installed) }),
+          ] }),
+          status?.antiRecall?.modulePath && react_jsx_runtime.jsx("div", { className: styles.statusPath, children: t("arModule") + " → " + status.antiRecall.modulePath }),
+          react_jsx_runtime.jsx("div", { className: styles.statusPath, children: t("arPatched") + " → " + ((status?.antiRecall?.patched?.length ?? 0) > 0 ? status.antiRecall.patched.join(", ") : t("arNone")) }),
+        ] }),
+        react_jsx_runtime.jsxs("div", { className: styles.actions, children: [
+          react_jsx_runtime.jsx("button", { className: styles.btn + " " + styles.btnPrimary, disabled: arBusy !== null, onClick: () => doAntiRecall("install"), children: arBusy === "install" ? t("arBusy") : t("arInstall") }),
+          react_jsx_runtime.jsx("button", { className: styles.btn, disabled: arBusy !== null, onClick: () => doAntiRecall("uninstall"), children: arBusy === "uninstall" ? t("arBusy") : t("arUninstall") }),
+        ] }),
+        arMsg && react_jsx_runtime.jsx("div", { className: arMsg.kind === "ok" ? styles.okMsg : styles.error, children: arMsg.text }),
+        react_jsx_runtime.jsx("div", { className: styles.statusPath, children: t("arHint") }),
 
         // ── 自定义卡源 ──
         react_jsx_runtime.jsx("h3", { className: styles.sectionTitle, children: t("srcTitle") }),
