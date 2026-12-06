@@ -52,7 +52,11 @@ const piAiDist = () => {
   return "";
 };
 const ANTI_RECALL_MODULE = "dsh-wb-continue.js";
-const ANTI_RECALL_TARGETS = ["api/openai-completions.js", "api/anthropic-messages.js"];
+const ANTI_RECALL_TARGETS = [
+  "api/openai-completions.js",
+  "api/anthropic-messages.js",
+  "api/openai-responses.js",
+];
 
 /** 探测防撤回是否已装：模块存在 + 两个协议都打了点。 */
 function checkAntiRecall() {
