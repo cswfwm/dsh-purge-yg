@@ -2151,7 +2151,8 @@ var DshPurgeYgService = class extends TypertRemoteService {
 				message: st.installed ? "已安装" : "未安装",
 				antiRecall: st
 			};
-			const srcDir = join(installDir(), "upgrade", "anti-recall");
+			const candidates = [join(installDir(), "upgrade", "anti-recall"), join(dirname(fileURLToPath(import.meta.url)), "..", "upgrade", "anti-recall")];
+			const srcDir = candidates.find((d) => existsSync(join(d, "dsh-wb-continue.js"))) ?? candidates[0];
 			const utilsDir = join(dist, "utils");
 			mkdirSync(utilsDir, { recursive: true });
 			for (const m of [ANTI_RECALL_MODULE, "dsh-wb-scrub.js"]) {

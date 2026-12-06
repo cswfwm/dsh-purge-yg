@@ -1998,8 +1998,14 @@ export class DshPurgeYgService extends TypertRemoteService {
         return { success: true, message: st.installed ? "已安装" : "未安装", antiRecall: st };
       }
 
-      // 安装：模块随插件一起分发在 upgrade/anti-recall/
-      const srcDir = join(installDir(), "upgrade", "anti-recall");
+      // 安装：模块可能来自两处——补丁包目录，或插件自带副本。
+      // 补丁包（~/.dsh/.dsh-purge-yg）尚未拉到含 anti-recall 的版本时，回落到插件自身。
+      const candidates = [
+        join(installDir(), "upgrade", "anti-recall"),
+        join(dirname(fileURLToPath(import.meta.url)), "..", "upgrade", "anti-recall"),
+      ];
+      const srcDir = candidates.find((d) => existsSync(join(d, "dsh-wb-continue.js")))
+        ?? candidates[0];
       const utilsDir = join(dist, "utils");
       mkdirSync(utilsDir, { recursive: true });
       for (const m of [ANTI_RECALL_MODULE, "dsh-wb-scrub.js"]) {
