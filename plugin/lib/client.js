@@ -236,6 +236,7 @@ window.__ModuleLoader__.load({
         betaWarn: "当前是测试版：所有新加功能与更改功能并不稳定。如遇到任何问题，可以尝试回滚为稳定版。",
         latestPre: "（测试版）",
         actForce: "强制更新", actForceBusy: "强制更新中…", actForceConfirm: "强制更新会覆盖本地改动（更新前已自动备份）。继续？",
+        forceRunning: "正在拉取最新版本…", forceRollbackHint: "可回滚到",
         actInstall: "一键安装", actCheck: "检查更新", actUpdate: "更新到此版本", actRollback: "回退到此版本", current: "当前",
         installing: "安装中…", updating: "更新中…", rolling: "回退中…", checking: "检查中…",
         versionHistory: "版本历史",
@@ -298,6 +299,7 @@ window.__ModuleLoader__.load({
         betaWarn: "Beta build: new and changed features are not stable. If you hit problems, roll back to a stable version.",
         latestPre: " (pre-release)",
         actForce: "Force update", actForceBusy: "Force updating…", actForceConfirm: "Force update overwrites local changes (auto-backed up first). Continue?",
+        forceRunning: "Fetching latest version…", forceRollbackHint: "rollback to",
         actInstall: "Install", actCheck: "Check Updates", actUpdate: "Update to This Version", actRollback: "Rollback to This Version", current: "Current",
         installing: "Installing…", updating: "Updating…", rolling: "Rolling back…", checking: "Checking…",
         versionHistory: "Version History",
@@ -397,6 +399,7 @@ window.__ModuleLoader__.load({
       const [libMsg, setLibMsg] = react.useState(null);
       const [srcUrl, setSrcUrl] = react.useState("");
       const [srcMsg, setSrcMsg] = react.useState(null);
+      const [forceMsg, setForceMsg] = react.useState(null);
       const [candidates, setCandidates] = react.useState(null);
       const [candQuery, setCandQuery] = react.useState("");
       const [candBusy, setCandBusy] = react.useState(null);
@@ -484,13 +487,21 @@ window.__ModuleLoader__.load({
       const doForceUpdate = async () => {
         if (!window.confirm(t("actForceConfirm"))) return;
         setBusy({ type: "force", version: null });
+        setForceMsg({ kind: "run", text: t("forceRunning") });
         try {
           const r = await rpc(api, "forceUpdate");
           if (r?.success === false) throw new Error(r.message ?? "强制更新失败");
           setError(null);
+          // 结果反馈：已是最新 / 更新了什么 / 可回滚到哪
+          const parts = [r.message];
+          if (r.from && r.to && r.from !== r.to) parts.push(`${r.from} → ${r.to}`);
+          if (r.canRollbackTo) parts.push(`${t("forceRollbackHint")} ${r.canRollbackTo}`);
+          setForceMsg({ kind: "ok", text: parts.join(" · ") });
           await refreshStatus();
           await refreshReleases();
+          await new Promise((res) => setTimeout(res, 1200));
         } catch (e) {
+          setForceMsg(null);
           setError(String(e.message ?? e));
         } finally {
           setBusy(null);
@@ -802,6 +813,10 @@ window.__ModuleLoader__.load({
           ] }),
         ] }),
 
+        forceMsg && react_jsx_runtime.jsx("div", {
+          className: forceMsg.kind === "ok" ? styles.okMsg : styles.warn,
+          children: forceMsg.text,
+        }),
         error && react_jsx_runtime.jsx("div", { className: styles.error, children: error }),
 
         // ── 人设卡候选列表 ──

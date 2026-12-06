@@ -1,6 +1,6 @@
 {
   "name": "@deepseek-ai/dsh-purge-yg",
-  "version": "4.3.0-beta.3",
+  "version": "4.3.0-beta.4",
   "description": "DSH Purge YG — 破甲增强插件管理面板（安装、更新、回滚、版本历史）",
   "type": "module",
   "main": "./lib/index.js",
