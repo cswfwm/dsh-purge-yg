@@ -46,6 +46,10 @@ const piAiDist = () => {
 	return "";
 };
 const ANTI_RECALL_MODULE = "dsh-wb-continue.js";
+/** 防撤回日志落点（与模块里的 DSH_WB_CONTINUE_LOG 默认值一致）。 */
+function antiRecallLogPath() {
+	return process.env.DSH_WB_CONTINUE_LOG ?? join(home(), "purge-yg-anti-recall.jsonl");
+}
 const ANTI_RECALL_TARGETS = [
 	"api/openai-completions.js",
 	"api/anthropic-messages.js",
@@ -2036,6 +2040,71 @@ var DshPurgeYgService = class extends TypertRemoteService {
 		if (result.success) this.statusCache = checkInstallStatus();
 		return result;
 	}
+	/** 防撤回日志：读 JSONL，返回倒序条目 + 统计。 */
+	async antiRecallLog(clear) {
+		try {
+			const file = antiRecallLogPath();
+			if (clear === true) {
+				if (existsSync(file)) writeFileSync(file, "", "utf8");
+				return {
+					success: true,
+					message: "已清空防撤回日志",
+					entries: [],
+					total: 0,
+					file
+				};
+			}
+			if (!existsSync(file)) return {
+				success: true,
+				entries: [],
+				total: 0,
+				file,
+				empty: true
+			};
+			const raw = readFileSync(file, "utf8");
+			const entries = [];
+			for (const line of raw.split("\n")) {
+				const t = line.trim();
+				if (t === "") continue;
+				try {
+					const e = JSON.parse(t);
+					entries.push({
+						ts: String(e.ts ?? ""),
+						model: e.model === null || e.model === void 0 ? null : String(e.model),
+						protocol: String(e.protocol ?? "chat"),
+						attempts: Number(e.attempts ?? 0),
+						firstCut: Number(e.firstCut ?? 0),
+						finalLength: Number(e.finalLength ?? 0),
+						added: Math.max(0, Number(e.finalLength ?? 0) - Number(e.firstCut ?? 0)),
+						finished: e.finished === true,
+						text: String(e.text ?? "")
+					});
+				} catch {}
+			}
+			const total = entries.length;
+			const byModel = {};
+			for (const e of entries) {
+				const k = e.model ?? "(未标注)";
+				byModel[k] = (byModel[k] ?? 0) + 1;
+			}
+			entries.reverse();
+			return {
+				success: true,
+				entries: entries.slice(0, 200),
+				total,
+				byModel,
+				file,
+				truncated: total > 200
+			};
+		} catch (error) {
+			return {
+				success: false,
+				message: error instanceof Error ? error.message : String(error),
+				entries: [],
+				total: 0
+			};
+		}
+	}
 	/** 安装/卸载防撤回模块（幂等）。 */
 	async antiRecall(action) {
 		try {
@@ -2860,7 +2929,8 @@ const BENCH_MARKERS = [
 	"candidates",
 	"importLocalCard",
 	"forceUpdate",
-	"antiRecall"
+	"antiRecall",
+	"antiRecallLog"
 ];
 {
 	const proto = DshPurgeYgService.prototype;
