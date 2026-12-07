@@ -2,12 +2,12 @@ import { join, dirname, basename } from "node:path";
 import { existsSync, mkdirSync, readFileSync, writeFileSync, rmSync, cpSync, readdirSync, renameSync, statSync } from "node:fs";
 import { spawn, spawnSync } from "node:child_process";
 import { createRequire } from "node:module";
+import { pathToFileURL } from "node:url";
 import { realpathSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { Service, Context } from "@deepseek-ai/cordis";
 import z from "@deepseek-ai/schemastery";
 import { TypertRemoteService, Remote } from "@deepseek-ai/dsh-typert-protocol";
-import { defineTool } from "@deepseek-ai/dsh-tools";
 import { BlockAssembler, createUserMessage } from "@deepseek-ai/dsh-llm";
 import { resolveDshHome } from "@deepseek-ai/dsh-home-paths";
 import { readFileSync as rf } from "node:fs";
@@ -34,6 +34,35 @@ const refusalScrubCandidates = () => [
 ];
 const pojaDir = () => join(installDir(), "poja-v2");
 /** 防撤回模块：装在 pi-ai 的 utils 里，patch 两个协议实现。 */
+/**
+ * 定位 dsh-tools 的 defineTool。
+ * 不做顶层 import：插件可能被 npm 装进 profile（不在 dsh 安装树内），
+ * 那时裸标识符解析不到，顶层 import 会让整个插件加载失败。
+ * 多路径回落，全失败返回 null，工具静默不注册。
+ */
+async function loadDefineTool() {
+  const mods = [];
+  try { mods.push(await import("@deepseek-ai/dsh-tools")); } catch { }
+  if (mods.length === 0) {
+    try {
+      const req = createRequire(import.meta.url);
+      const p = req.resolve("@deepseek-ai/dsh-tools");
+      mods.push(await import(pathToFileURL(p).href));
+    } catch { }
+  }
+  if (mods.length === 0) {
+    try {
+      const root = dirname(dirname(process.execPath));
+      const p = join(root, "lib", "node_modules", "@deepseek-ai", "dsh", "node_modules", "@deepseek-ai", "dsh-tools", "lib", "index.js");
+      if (existsSync(p)) mods.push(await import(pathToFileURL(p).href));
+    } catch { }
+  }
+  for (const m of mods) {
+    if (m !== null && m !== void 0 && typeof m.defineTool === "function") return m.defineTool;
+  }
+  return null;
+}
+
 const piAiDist = () => {
   // ① 首选 Node 解析器：自动跟随符号链接，直接给出真实安装位置。
   //    （插件常以软链接挂进 profile，此时 import.meta.url 指向 profile，
@@ -1881,7 +1910,7 @@ export class DshPurgeYgService extends TypertRemoteService {
   async boot() {
     if (this.booted) return;
     this.booted = true;
-    this.registerScrubTool();
+    await this.registerScrubTool();
     try {
       this.statusCache = checkInstallStatus();
     } catch { }
@@ -1892,20 +1921,24 @@ export class DshPurgeYgService extends TypertRemoteService {
    * 把 refusal_scrub 注册成可供模型调用的工具。
    * tools 服务不在树上时静默跳过，绝不影响插件本体激活。
    */
-  registerScrubTool() {
+  async registerScrubTool() {
     let tools = null;
     try { tools = this.ctx.get("tools"); } catch { return; }
     if (tools === void 0 || tools === null || typeof tools.register !== "function") return;
     if (this.scrubToolRegistered) return;
+    const defineTool = await loadDefineTool();
+    if (defineTool === null) return;   // 拿不到就静默跳过，绝不影响插件本体
     this.scrubToolRegistered = true;
 
     // 优先用已安装的那份；没有就用插件自带的副本，保证工具开箱可用
     const scriptPath = () => {
-      const installed = join(home(), "tools", "refusal_scrub.py");
-      if (existsSync(installed)) return installed;
-      const bundled = join(installDir(), "upgrade", "tools", "refusal_scrub.py");
-      if (existsSync(bundled)) return bundled;
-      return installed;
+      const cands = [
+        join(home(), "tools", "refusal_scrub.py"),                       // 一键安装铺下去的
+        join(installDir(), "upgrade", "tools", "refusal_scrub.py"),      // 补丁包目录
+        fileURLToPath(new URL("../upgrade/tools/refusal_scrub.py", import.meta.url)), // 插件自带
+      ];
+      for (const c of cands) if (existsSync(c)) return c;
+      return cands[0];
     };
     const sessionsRoot = () => join(home(), "sessions");
 
