@@ -445,6 +445,7 @@ window.__ModuleLoader__.load({
       const [forceMsg, setForceMsg] = react.useState(null);
       const [candidates, setCandidates] = react.useState(null);
       const [candQuery, setCandQuery] = react.useState("");
+      const [candPage, setCandPage] = react.useState(1);
       const [candBusy, setCandBusy] = react.useState(null);
       const [candMsg, setCandMsg] = react.useState(null);
       const [localPath, setLocalPath] = react.useState("");
@@ -919,19 +920,25 @@ window.__ModuleLoader__.load({
           className: styles.input,
           placeholder: t("candSearch"),
           value: candQuery,
-          onChange: (e) => setCandQuery(e.target.value),
+          onChange: (e) => { setCandQuery(e.target.value); setCandPage(1); },
         }),
         candidates === null && react_jsx_runtime.jsx("div", { className: styles.loading, children: t("libLoading") }),
         candidates !== null && (() => {
           const q = candQuery.trim().toLowerCase();
           const match = (c) => q === "" || String(c.name).toLowerCase().includes(q) || (c.tags ?? []).some((tag) => String(tag).toLowerCase().includes(q));
-          const repoItems = candidates.repo.items.filter(match);
-          const localItems = candidates.local.items.filter(match);
+          const CAND_PAGE_SIZE = 20;
+          const repoAll = candidates.repo.items.filter(match);
+          const localAll = candidates.local.items.filter(match);
+          const totalPages = Math.max(1, Math.ceil(repoAll.length / CAND_PAGE_SIZE));
+          const page = Math.min(Math.max(1, candPage), totalPages);
+          const from = (page - 1) * CAND_PAGE_SIZE;
+          const repoItems = repoAll.slice(from, from + CAND_PAGE_SIZE);
+          const localItems = localAll.slice(0, 20);
           return react_jsx_runtime.jsxs("div", { children: [
             react_jsx_runtime.jsxs("div", { className: styles.candGroup, children: [
               react_jsx_runtime.jsxs("div", { className: styles.candGroupHead, children: [
                 react_jsx_runtime.jsx("span", { children: t("candRepo") }),
-                react_jsx_runtime.jsxs("span", { className: styles.candGroupCount, children: [" ", candidates.repo.count] }),
+                react_jsx_runtime.jsxs("span", { className: styles.candGroupCount, children: [" ", q === "" ? candidates.repo.count : repoAll.length] }),
                 candidates.repo.source && candidates.repo.source !== "none" && react_jsx_runtime.jsx("span", { className: styles.candSource, children: candidates.repo.source }),
               ] }),
               repoItems.length === 0
@@ -953,6 +960,13 @@ window.__ModuleLoader__.load({
                     }),
                   ] }, c.id)),
                 }),
+            ] }),
+            totalPages > 1 && react_jsx_runtime.jsxs("div", { className: styles.libPager, children: [
+              react_jsx_runtime.jsx("button", { className: styles.btnSm, disabled: page <= 1, onClick: () => setCandPage(1), children: "«" }),
+              react_jsx_runtime.jsx("button", { className: styles.btnSm, disabled: page <= 1, onClick: () => setCandPage(page - 1), children: t("pagePrev") }),
+              react_jsx_runtime.jsxs("span", { className: styles.pagerInfo, children: [page, " / ", totalPages, " · ", repoAll.length] }),
+              react_jsx_runtime.jsx("button", { className: styles.btnSm, disabled: page >= totalPages, onClick: () => setCandPage(page + 1), children: t("pageNext") }),
+              react_jsx_runtime.jsx("button", { className: styles.btnSm, disabled: page >= totalPages, onClick: () => setCandPage(totalPages), children: "»" }),
             ] }),
             react_jsx_runtime.jsxs("div", { className: styles.candGroup, children: [
               react_jsx_runtime.jsxs("div", { className: styles.candGroupHead, children: [

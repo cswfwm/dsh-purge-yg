@@ -9,5 +9,6 @@ export default {
     '@deepseek-ai/dsh-typert-protocol',
     '@deepseek-ai/dsh-llm',
     '@deepseek-ai/dsh-home-paths',
+    '@deepseek-ai/dsh-tools',
   ],
 }
