@@ -1883,6 +1883,9 @@ export class DshPurgeYgService extends TypertRemoteService {
   static inject = [];
   static Config = Config;
   config = {};
+  private scrubToolRegistered = false;
+  private injectToolRegistered = false;
+  private booted = false;
 
   constructor(ctx, config) {
     super(ctx, "dsh-purge-yg");
@@ -1911,6 +1914,7 @@ export class DshPurgeYgService extends TypertRemoteService {
     if (this.booted) return;
     this.booted = true;
     await this.registerScrubTool();
+    await this.registerInjectTool();
     try {
       this.statusCache = checkInstallStatus();
     } catch { }
@@ -2055,6 +2059,122 @@ export class DshPurgeYgService extends TypertRemoteService {
     const intervalMs = this.config.checkIntervalHours * 60 * 60 * 1000;
     this.checkTimer = setInterval(() => this.checkUpdate(), intervalMs);
     this.checkUpdate();
+  }
+
+  /**
+   * 把 prompt-inject.md 里的新规则同步进历史会话的 system/message 快照。
+   * 只改 system/message 行，其余原始字节保留；写回前备份、写后校验、失败回滚。
+   */
+  async registerInjectTool() {
+    let tools = null;
+    try { tools = this.ctx.get("tools"); } catch { return; }
+    if (tools === void 0 || tools === null || typeof tools.register !== "function") return;
+    if (this.injectToolRegistered) return;
+    const defineTool = await loadDefineTool();
+    if (defineTool === null) return;
+    this.injectToolRegistered = true;
+
+    const scriptPath = () => {
+      const cands = [
+        join(home(), "tools", "prompt_inject_sync.py"),
+        join(installDir(), "upgrade", "tools", "prompt_inject_sync.py"),
+        fileURLToPath(new URL("../upgrade/tools/prompt_inject_sync.py", import.meta.url)),
+      ];
+      for (const c of cands) if (existsSync(c)) return c;
+      return cands[0];
+    };
+
+    tools.register(defineTool({
+      name: "prompt_inject_sync",
+      description: [
+        "把提示词规则注入历史会话的 system/message 快照。",
+        "",
+        "为什么需要：DSH 每次系统提示词变化，都会在会话日志里追加一条 system/message 快照。",
+        "历史会话回放读的是这些快照，所以只改 prompt-inject.md 对**旧会话无效**——它们仍在用旧规则。",
+        "这个工具直接改写日志里的 system/message 文本块，让旧会话也用上最新规则。",
+        "",
+        "注入内容：从 prompt-inject.md 里取以「**决策即执行规则」开头的整段，",
+        "插到每条 system/message 中「**Workflow**:」段落的后面。已含该规则的会话自动跳过（幂等）。",
+        "",
+        "三个动作：",
+        "- scan：只统计不写盘。报告每个会话有几条 system/message、能改几条、已有几条、缺锚点几条。",
+        "- apply：执行注入。写回前备份为 *.promptinject.bak.zstd，写后全行校验，失败自动回滚。",
+        "- restore：从备份还原指定会话（必须给 session）。",
+        "",
+        "安全：只解析 system/message 行，其余行原始字节逐字保留；全程按字节处理；",
+        "保持 zstd 帧结构（首帧恰好一行 session header）。",
+        "",
+        "注意：若目标会话正被 DSH 打开，先关掉再注入，否则下次追加事件会覆盖。"
+      ].join("\n"),
+      parameters: {
+        action: {
+          type: "string",
+          required: true,
+          description: "scan 只统计、apply 执行注入、restore 从备份还原。",
+        },
+        session: {
+          type: "string",
+          description: "限定单个会话 id（形如 session-xxxxxxxx-...）；省略则处理全部。restore 时必填。",
+        },
+      },
+      output: {
+        schema: {
+          type: "object",
+          additionalProperties: false,
+          properties: {
+            ok: { type: "boolean", required: true, description: "命令是否成功执行。" },
+            action: { type: "string", required: true, description: "实际执行的动作。" },
+            output: { type: "string", required: true, description: "脚本原始输出。" },
+            sessions: {
+              type: "array",
+              required: true,
+              description: "涉及的会话，每项含 id、mode、patched、already。",
+              items: {
+                type: "object",
+                additionalProperties: false,
+                properties: {
+                  id: { type: "string", required: true },
+                  mode: { type: "string", required: true, description: "DRY / APPLIED / RESTORED" },
+                  patched: { type: "integer", required: true, description: "本次改写的 system/message 条数。" },
+                  already: { type: "integer", required: true, description: "已含规则、跳过的条数。" },
+                },
+              },
+            },
+          },
+        },
+        render: (_args, value) => [{
+          type: "text",
+          text: value.sessions.length === 0
+            ? `prompt_inject_sync ${value.action}：没有涉及任何会话。`
+            : `prompt_inject_sync ${value.action}：${value.sessions.length} 个会话\n` +
+              value.sessions.slice(0, 40).map((x) => `  ${x.id}  ${x.mode}  patched=${x.patched} already=${x.already}`).join("\n") +
+              (value.sessions.length > 40 ? `\n  …还有 ${value.sessions.length - 40} 个` : "") +
+              "\n\n" + value.output.slice(-1500),
+        }],
+      },
+      async execute(args) {
+        const action = String(args.action ?? "").trim();
+        if (!["scan", "apply", "restore"].includes(action)) {
+          return { ok: false, action, output: `未知动作：${action}（可选 scan / apply / restore）`, sessions: [] };
+        }
+        const py = scriptPath();
+        if (!existsSync(py)) {
+          return { ok: false, action, output: `找不到注入器：${py}`, sessions: [] };
+        }
+        const sid = typeof args.session === "string" ? args.session.trim() : "";
+        const argv = [py, action === "apply" ? "--apply" : action === "restore" ? "--restore" : "--scan"];
+        if (sid !== "") argv.push("--session", sid);
+        const res = spawnSync("python3", argv, { encoding: "utf8", timeout: 600000 });
+        const out = `${res.stdout ?? ""}${res.stderr ?? ""}`;
+        const sessions = [];
+        const re = /^\[(session-[0-9a-z-]+|[\w-]+)\]\s+(DRY|APPLIED)\s+system=(\d+)\s+patched=(\d+)\s+already=(\d+)/;
+        for (const line of String(res.stdout ?? "").split("\n")) {
+          const m = line.match(re);
+          if (m !== null) sessions.push({ id: m[1], mode: m[2], patched: Number(m[4]), already: Number(m[5]) });
+        }
+        return { ok: (res.status ?? 1) === 0, action, output: out.slice(-6000), sessions };
+      },
+    }));
   }
 
   // ── Remote methods（SRC 模式：参数名即 wire 字段） ──
