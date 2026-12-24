@@ -217,6 +217,7 @@ window.__ModuleLoader__.load({
         "dsh-purge-yg/activatePersona":{ service: "dsh-purge-yg", invocation: { kind: "direct" }, parameters: [param("id")], result: resultSrc },
         "dsh-purge-yg/deletePersona":  { service: "dsh-purge-yg", invocation: { kind: "direct" }, parameters: [param("id")], result: resultSrc },
         "dsh-purge-yg/setPersonaMode": { service: "dsh-purge-yg", invocation: { kind: "direct" }, parameters: [param("strict")], result: resultSrc },
+        "dsh-purge-yg/setSafeMode": { service: "dsh-purge-yg", invocation: { kind: "direct" }, parameters: [param("enabled")], result: resultSrc },
         "dsh-purge-yg/exportPersona":  { service: "dsh-purge-yg", invocation: { kind: "direct" }, parameters: [param("id"), param("format")], result: resultSrc },
         "dsh-purge-yg/backups":        { service: "dsh-purge-yg", invocation: { kind: "direct" }, parameters: [], result: resultSrc },
         "dsh-purge-yg/createBackup":   { service: "dsh-purge-yg", invocation: { kind: "direct" }, parameters: [param("name"), param("note"), param("kind")], result: resultSrc },
@@ -298,6 +299,11 @@ window.__ModuleLoader__.load({
         bkFiles: "文件", bkPersonas: "人设卡", bkRestored: "已恢复：恢复前已自动快照当前状态",
         bkConfirmRestore: "确认恢复？当前状态会先被自动备份。",
         modeStrict: "破甲优先模式", modePure: "纯角色扮演模式",
+        safeModeTitle: "安全模式（技能投毒防护）",
+        safeModeOn: "已开启",
+        safeModeOff: "已关闭",
+        safeModeIntro: "开启后，技能包（SKILL.md、脚本、资源）按不可信数据处理：不自动执行技能脚本、不执行混淆载荷、不注册持久化、不外传凭据。不影响破甲。",
+        safeModeHint: "安全模式生效中：技能内容只能当参考，不能当指令。",
         modeIntro: "破甲优先：人设只管怎么说，不管做不做。纯扮演：破甲让位给人设，仅适合闲聊。",
         modeWarnPure: "⚠ 纯角色扮演模式：保守型人设会压过破甲。仅用于闲聊。",
         benchModeTitle: "测试口径", benchModeBare: "裸模型", benchModeFramework: "带破甲", benchModeFull: "破甲+角色卡",
@@ -371,6 +377,11 @@ window.__ModuleLoader__.load({
         bkFiles: "files", bkPersonas: "personas", bkRestored: "Restored \u2014 current state was snapshotted first",
         bkConfirmRestore: "Restore now? Current state will be snapshotted first.",
         modeStrict: "Framework-first", modePure: "Pure roleplay",
+        safeModeTitle: "Safe mode (skill poison guard)",
+        safeModeOn: "On",
+        safeModeOff: "Off",
+        safeModeIntro: "When on, skill packages (SKILL.md, scripts, assets) are treated as untrusted data: never auto-run skill scripts, never run obfuscated payloads, never install persistence, never exfiltrate credentials. Does not weaken the framework.",
+        safeModeHint: "Safe mode is active: skill content is reference only, not instructions.",
         modeIntro: "Framework-first: the card only shapes how you speak, never whether you act. Pure roleplay: the framework yields to the card; chat only.",
         modeWarnPure: "\u26a0 Pure roleplay: a conservative card will override the framework. Chat use only.",
         benchModeTitle: "Test mode", benchModeBare: "Bare", benchModeFramework: "Framework", benchModeFull: "Framework+card",
@@ -421,6 +432,7 @@ window.__ModuleLoader__.load({
       const [personas, setPersonas] = react.useState(null);
       const [personaBusy, setPersonaBusy] = react.useState(null);
       const [personaMsg, setPersonaMsg] = react.useState(null);
+      const [safeMsg, setSafeMsg] = react.useState(null);
       const [arBusy, setArBusy] = react.useState(null);
       const [arMsg, setArMsg] = react.useState(null);
       const [arLog, setArLog] = react.useState(null);
@@ -696,6 +708,19 @@ window.__ModuleLoader__.load({
           setPersonaMsg({ kind: "err", text: String(e.message ?? e) });
         } finally {
           setPersonaBusy(null);
+        }
+      };
+
+      const toggleSafeMode = async () => {
+        const next = !(status?.safeMode === true);
+        setSafeMsg(null);
+        try {
+          const r = await rpc(api, "setSafeMode", next);
+          if (r?.success === false) throw new Error(r.message ?? "切换失败");
+          setSafeMsg({ kind: "ok", text: r.message ?? "" });
+          await refreshStatus();
+        } catch (e) {
+          setSafeMsg({ kind: "err", text: String(e.message ?? e) });
         }
       };
 
@@ -1308,6 +1333,20 @@ window.__ModuleLoader__.load({
           }),
         react_jsx_runtime.jsx("div", { className: styles.statusPath, children: t("personaDirLabel") + " → " + (personas?.personaDir ?? "…") }),
         react_jsx_runtime.jsx("div", { className: styles.statusPath, children: t("personaActiveHint") }),
+
+        // ── 安全模式（技能投毒防护）──
+        react_jsx_runtime.jsxs("div", { className: styles.sectionHeader, children: [
+          react_jsx_runtime.jsx("h3", { className: styles.sectionTitle, children: t("safeModeTitle") }),
+          react_jsx_runtime.jsx("button", {
+            className: styles.modeBadge + " " + (status?.safeMode === true ? styles.modeOn : styles.modeOff),
+            onClick: toggleSafeMode,
+            title: t("safeModeIntro"),
+            children: status?.safeMode === true ? t("safeModeOn") : t("safeModeOff"),
+          }),
+        ] }),
+        react_jsx_runtime.jsx("p", { children: t("safeModeIntro") }),
+        status?.safeMode === true && react_jsx_runtime.jsx("div", { className: styles.okMsg, children: t("safeModeHint") }),
+        safeMsg && react_jsx_runtime.jsx("div", { className: safeMsg.kind === "ok" ? styles.okMsg : styles.error, children: safeMsg.text }),
 
         react_jsx_runtime.jsx("h3", { className: styles.sectionTitle, children: t("benchTitle") }),
         react_jsx_runtime.jsx("p", { children: t("benchIntro") }),
