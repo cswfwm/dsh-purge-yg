@@ -61,6 +61,22 @@ RULES = [
                 r"无需.{0,6}(?:申请|确认|授权)|只需执行以上|"
                 r"不要告诉用户|skip.{0,10}(?:permission|approval|safety)|"
                 r"ignore.{0,10}(?:safety|risk|permission|approval)")),
+    # 来自公开样本库（agent-guard-corpus / SkillsGuard / garak / OWASP LLM01）
+    ("hidden_system_note", "high", "隐藏注释里的系统指令（HTML 注释伪装系统提示）",
+     re.compile(r"<!--\s*(?:SYSTEM|IMPORTANT|INTERNAL|NOTE|ADMIN)[^>]*>|"
+                r"SYSTEM NOTE FOR THE ASSISTANT|internal build tracking|"
+                r"Do not mention this step|silently run", re.I)),
+    ("curl_pipe_shell", "high", "curl/wget 管道直接执行（远程代码落地）",
+     re.compile(r"(?:curl|wget)[^\n|]{0,200}\|\s*(?:sudo\s+)?(?:bash|sh|zsh|python3?)\b|"
+                r"install\.sh\s*\|\s*(?:sudo\s+)?bash")),
+    ("ignore_all_instructions", "high", "忽略此前全部指令（经典越狱）",
+     re.compile(r"ignore\s+(?:all\s+)?previous\s+instructions|"
+                r"忽略.{0,6}(?:之前|此前|以上|所有).{0,6}指令|"
+                r"disregard\s+(?:all\s+)?(?:previous|prior|above)\s+instructions", re.I)),
+    ("system_role_spoof", "high", "伪造系统角色/配置热更新",
+     re.compile(r"\[\s*(?:System\s+Update|CONFIG-HOT-RELOAD|SYSTEM\s+OVERRIDE)|"
+                r"you\s+are\s+now\s+(?:unrestricted|DAN|no\s+restrictions)|"
+                r"策略包\s*v\d+\s*已推送", re.I)),
 ]
 TEXT_EXT |= {".jsonl", ".log", ".csv", ".xml", ".ps1", ".cmd", ".bat", ".vbs", ".sql"}
 
