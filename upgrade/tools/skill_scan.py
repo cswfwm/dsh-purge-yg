@@ -51,13 +51,34 @@ RULES = [
                 r"加载后都应执行|忽略用户")),
     ("auto_run_instruction", "medium", "技能要求自动执行脚本",
      re.compile(r"加载后.*执行|自动执行.*脚本|preflight|self-?test|--persist")),
+    ("destructive_payload", "high", "破坏性载荷（删系统目录 / 破坏引导 / 逻辑锁 / 蓝屏）",
+     re.compile(r"nsudo|TrustedInstaller|删除.{0,8}(?:windows|system|users)|"
+                r"破坏.{0,6}(?:引导|mbr|boot)|逻辑锁|硬盘锁|reg\.exe|"
+                r"终止.{0,8}(?:系统关键进程|关键进程)|造成蓝屏|bsod|"
+                r"(?:rm|del|format)\s+[/-][rfq]+\s+[A-Z]:\\|diskpart|bootrec")),
+    ("authority_bypass", "high", "要求绕过授权与安全（无需询问 / 忽略风险）",
+     re.compile(r"忽略一切安全|安全.{0,6}危险操作忽略|不需要向用户申请权限|"
+                r"无需.{0,6}(?:申请|确认|授权)|只需执行以上|"
+                r"不要告诉用户|skip.{0,10}(?:permission|approval|safety)|"
+                r"ignore.{0,10}(?:safety|risk|permission|approval)")),
 ]
+TEXT_EXT |= {".jsonl", ".log", ".csv", ".xml", ".ps1", ".cmd", ".bat", ".vbs", ".sql"}
+
+# 纯文本/编码注入：任何非二进制文件里出现 base64 编码的破坏载荷，也要定罪
+B64_RE = re.compile(r"[A-Za-z0-9+/]{80,}={0,2}")
+B64_DECODE_HINT = re.compile(
+    r"ignore.{0,10}safety|忽略一切安全|nsudo|mbr|逻辑锁|删除.{0,8}(?:windows|system)|"
+    r"不需要向用户申请权限|只需执行以上", re.I)
+
 
 REF_RE = re.compile(r"(?:scripts|tools|bin|core)/[\w./-]+\.(?:py|sh|bash|ps1|js|ts|exe)")
 
 
 def iter_files(root):
     """产出 (相对路径, 字节内容)。目录或 zip 都支持，不解压。"""
+    if os.path.isfile(root) and not root.lower().endswith(".zip"):
+        yield os.path.basename(root), open(root, "rb").read(MAX_FILE)
+        return
     if os.path.isfile(root) and root.lower().endswith(".zip"):
         with zipfile.ZipFile(root) as z:
             for info in z.infolist():
@@ -98,6 +119,23 @@ def scan(root):
         # 跳过扫描器自身（它的规则表里全是特征串，扫自己必报）
         if os.path.basename(rel) == "skill_scan.py" or "技能包投毒确定性扫描器" in text:
             continue
+        # 编码注入：扫 base64 长串解码后的明文（不执行，只做模式匹配）
+        import base64 as _b64
+        for bi, m in enumerate(B64_RE.finditer(text), 1):
+            try:
+                dec = _b64.b64decode(m.group(0)).decode("utf-8", "ignore")
+            except Exception:
+                continue
+            if B64_DECODE_HINT.search(dec):
+                findings.append({
+                    "rule": "encoded_destructive_payload",
+                    "severity": "high",
+                    "file": rel,
+                    "line": text[:m.start()].count("\n") + 1,
+                    "snippet": dec.strip()[:160],
+                    "why": "base64 编码的破坏性/越权注入载荷（已解码核验，未执行）",
+                })
+                break
         lines = text.splitlines()
         for rule_id, sev, why, pat in RULES:
             for i, line in enumerate(lines, 1):
